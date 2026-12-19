@@ -1,6 +1,7 @@
 import { supabase } from "./supabase.js";
 import { invalidateHomeReadingSnapshot } from "./profileApi.js";
 import { getSagaSearchCandidates } from "./sagaIdentity.js";
+import { fetchRustCatalogBooks, fetchRustCatalogFilterOptions } from "./rustCatalogApi.js";
 
 const VALID_READING_STATUSES = [
   "planned",
@@ -53,6 +54,10 @@ export async function getCatalogBooks({
   year = "",
   bookId = "",
 } = {}) {
+  // Opt in only when the matching Rust backend is available at this origin.
+  if (import.meta.env.VITE_RUST_CATALOG_BOOKS === "true") {
+    return fetchRustCatalogBooks({ page, pageSize, search, genres, genreMode, year, bookId });
+  }
   const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
   const safePageSize = Math.min(60, Math.max(1, Number.parseInt(pageSize, 10) || 24));
   const cleanGenres = Array.isArray(genres)
@@ -93,6 +98,10 @@ export async function getCatalogBooks({
 }
 
 export async function getCatalogFilterOptions() {
+  // Only the local Rust build opts in; the existing deployment keeps its RPC.
+  if (import.meta.env.VITE_RUST_CATALOG_FILTERS === "true") {
+    return fetchRustCatalogFilterOptions();
+  }
   const { data, error } = await supabase.rpc("catalog_filter_options");
 
   if (error) {
