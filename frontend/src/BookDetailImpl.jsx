@@ -9,13 +9,11 @@ import { getBookProgressThread } from "./lib/homeDashboardApi.js";
 import { removeCatalogUserBook, saveCatalogUserBookProgress } from "./lib/catalogApi.js";
 import { READING_STATUS_BY_VALUE } from "./readingStatuses.js";
 import AuthorLink from "./AuthorLink.jsx";
+import ProfileLink from "./ProfileLink.js";
 import InteractiveLibraryBook3D from "./InteractiveLibraryBook3D.jsx";
 import { attachLibraryVisuals } from "./lib/bookVisualsApi.js";
-import {
-  FALLBACK_HERO_COLOR,
-  lighten,
-  normalizeHeroColor,
-} from "./heroColor.js";
+import { lighten } from "./heroColor.js";
+import useBookHeroColor from "./useBookHeroColor.js";
 import { canonicalSagaIdentity } from "./lib/sagaIdentity.js";
 
 const Book3DInspector = lazy(() => import("./Book3DInspector.jsx"));
@@ -583,8 +581,9 @@ function RatingStars({ score, label = true }) {
 }
 
 
-export default function BookDetail({ book, onBack, onEdit, onOpenSaga, onSelectAuthor, onOpenMyReviews, onOpenReader, isAdmin, isLoggedIn, threadTarget = null, openReviewOnLoad = false }) {
+export default function BookDetail({ book, onBack, onEdit, onOpenSaga, onSelectAuthor, onSelectProfile, onOpenMyReviews, onOpenReader, isAdmin, isLoggedIn, threadTarget = null, openReviewOnLoad = false }) {
   const currentBook = book;
+  const heroColor = useBookHeroColor(currentBook, currentBook?.cover ? publicUrl(currentBook.cover) : "");
   const [book3dItem, setBook3dItem] = useState(null);
   const [book3dOpen, setBook3dOpen] = useState(false);
   const [editions, setEditions] = useState([]);
@@ -1388,7 +1387,6 @@ export default function BookDetail({ book, onBack, onEdit, onOpenSaga, onSelectA
     );
   }
 
-  const heroColor = normalizeHeroColor(currentBook.hero_color || currentBook.heroColor) || FALLBACK_HERO_COLOR;
   const sagaColor = lighten(heroColor, 0.55);
   const genres = parseGenres(currentBook.genre);
   const themes = parseTaxonomyItems(currentBook.themes, 12);
@@ -1805,6 +1803,7 @@ export default function BookDetail({ book, onBack, onEdit, onOpenSaga, onSelectA
 
             {threadTarget?.id && (
               <div className="book-progress-thread-owner">
+                <ProfileLink profileId={threadTarget.id} username={threadTarget.username} onOpenProfile={onSelectProfile}>
                 <img
                   src={readerAvatarUrl(threadTarget.avatar)}
                   alt={`Foto de perfil de ${threadTarget.username}`}
@@ -1812,9 +1811,10 @@ export default function BookDetail({ book, onBack, onEdit, onOpenSaga, onSelectA
                     event.currentTarget.src = publicUrl("images/avatar/avatar1.png");
                   }}
                 />
+                </ProfileLink>
                 <span className="book-progress-thread-owner-copy">
                   <small>Hilo lector privado</small>
-                  <strong>{threadTarget.username}</strong>
+                  <ProfileLink profileId={threadTarget.id} username={threadTarget.username} onOpenProfile={onSelectProfile}><strong>{threadTarget.username}</strong></ProfileLink>
                   <span>Sobre <b>{currentBook.title}</b></span>
                 </span>
               </div>
@@ -2173,6 +2173,7 @@ export default function BookDetail({ book, onBack, onEdit, onOpenSaga, onSelectA
                         key={`${review.user_id}-${review.finished_at || review.started_at || "review"}`}
                       >
                         <div className="community-review-author">
+                          <ProfileLink profileId={review.profile_id} username={review.username} onOpenProfile={onSelectProfile}>
                           <img
                             src={publicUrl(review.avatar)}
                             alt={`Avatar de ${review.username}`}
@@ -2184,8 +2185,9 @@ export default function BookDetail({ book, onBack, onEdit, onOpenSaga, onSelectA
                               );
                             }}
                           />
+                          </ProfileLink>
                           <div>
-                            <strong>{review.username}</strong>
+                            <ProfileLink profileId={review.profile_id} username={review.username} onOpenProfile={onSelectProfile}><strong>{review.username}</strong></ProfileLink>
                             <time>
                               {reviewDate(review.finished_at || review.started_at)}
                             </time>

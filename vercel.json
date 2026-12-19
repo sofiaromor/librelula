@@ -3,6 +3,12 @@
   "installCommand": "npm --prefix frontend ci",
   "buildCommand": "npm --prefix frontend run build",
   "outputDirectory": "catalogo",
+  "rewrites": [
+    {
+      "source": "/librelula/images/covers/:path*",
+      "destination": "/images/covers/:path*"
+    }
+  ],
   "redirects": [
     {
       "source": "/index.php",

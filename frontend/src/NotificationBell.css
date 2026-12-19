@@ -225,6 +225,24 @@
   line-height: 1.2;
 }
 
+.notification-open-target {
+  display: grid;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.notification-type-icon {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
 .notification-item-copy > span:first-child {
   overflow: hidden;
   text-overflow: ellipsis;
