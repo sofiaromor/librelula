@@ -40,6 +40,22 @@ pub fn today_utc() -> String {
     civil_date((secs / 86_400) as i64)
 }
 
+/// Instante UTC actual en ISO 8601, como `new Date().toISOString()` (sin milisegundos).
+pub fn now_utc_iso() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let rest = secs % 86_400;
+    format!(
+        "{}T{:02}:{:02}:{:02}Z",
+        civil_date((secs / 86_400) as i64),
+        rest / 3600,
+        rest % 3600 / 60,
+        rest % 60
+    )
+}
+
 /// Días desde 1970-01-01 a fecha civil (algoritmo de Howard Hinnant).
 pub fn civil_date(days: i64) -> String {
     let z = days + 719_468;
@@ -55,7 +71,7 @@ pub fn civil_date(days: i64) -> String {
 }
 
 /// `Number(value)` de JavaScript para los valores que llegan en JSON.
-fn js_number(value: Option<&Value>) -> f64 {
+pub(crate) fn js_number(value: Option<&Value>) -> f64 {
     match value {
         None | Some(Value::Null) => 0.0,
         Some(Value::Bool(b)) => f64::from(u8::from(*b)),
@@ -237,7 +253,7 @@ pub fn map_user_book(row: &Value) -> Value {
     })
 }
 
-fn clean_book_id(raw: &str) -> Result<String, Failure> {
+pub(crate) fn clean_book_id(raw: &str) -> Result<String, Failure> {
     let id = raw.trim();
     if id.is_empty() || id.len() > 200 || id.chars().any(char::is_control) {
         return Err(Failure::Invalid("Falta el libro."));
@@ -245,14 +261,17 @@ fn clean_book_id(raw: &str) -> Result<String, Failure> {
     Ok(id.to_owned())
 }
 
-struct Session {
-    catalog: CatalogClient,
-    token: String,
-    legacy_id: i64,
-    user_id: String,
+pub(crate) struct Session {
+    pub(crate) catalog: CatalogClient,
+    pub(crate) token: String,
+    pub(crate) legacy_id: i64,
+    pub(crate) user_id: String,
 }
 
-async fn session(catalog: Option<CatalogClient>, headers: &HeaderMap) -> Result<Session, ApiError> {
+pub(crate) async fn session(
+    catalog: Option<CatalogClient>,
+    headers: &HeaderMap,
+) -> Result<Session, ApiError> {
     let catalog = catalog.ok_or_else(unconfigured)?;
     let token = bearer_token(headers)
         .ok_or(Failure::Unauthorized)?
@@ -404,7 +423,7 @@ pub async fn save_progress(
             "book_id": book_id,
             "total_chapters": total,
             "updated_by": (!s.user_id.is_empty()).then_some(s.user_id.as_str()),
-            "updated_at": format!("{today}T00:00:00Z"),
+            "updated_at": now_utc_iso(),
         });
         let _: Value = send_json(
             &s.catalog,

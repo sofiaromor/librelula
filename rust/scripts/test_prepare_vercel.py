@@ -22,6 +22,7 @@ class PackagingTests(unittest.TestCase):
                 "rust/src/original_catalog.rs": "// test catalog\n",
                 "rust/src/session.rs": "// test session\n",
                 "rust/src/library_writes.rs": "// test writes\n",
+                "rust/src/reviews.rs": "// test reviews\n",
                 "rust/src/ui.rs": "// test ui\n",
                 "rust/static/app.css": "/* test */\n",
                 "images/icon.png": "test image bytes",
@@ -60,6 +61,8 @@ class PackagingTests(unittest.TestCase):
                 "/api/me": "/api/catalog",
                 "/api/me/library": "/api/catalog",
                 "/api/me/library/:book_id/:field": "/api/catalog",
+                "/api/me/library/:book_id": "/api/catalog",
+                "/api/me/reviews/:book_id": "/api/catalog",
                 "/health": "/api/catalog",
                 "/librelula/images/covers/:path*": "/images/covers/:path*",
             })

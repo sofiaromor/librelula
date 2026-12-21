@@ -38,6 +38,8 @@ pub(crate) enum Failure {
     Invalid(&'static str),
     /// 404 con un mensaje para la persona usuaria.
     NotFound(&'static str),
+    /// 403 con un mensaje para la persona usuaria.
+    Forbidden(&'static str),
 }
 
 impl From<Failure> for ApiError {
@@ -53,6 +55,7 @@ impl From<Failure> for ApiError {
             ),
             Failure::Invalid(message) => api_error(StatusCode::BAD_REQUEST, message),
             Failure::NotFound(message) => api_error(StatusCode::NOT_FOUND, message),
+            Failure::Forbidden(message) => api_error(StatusCode::FORBIDDEN, message),
         }
     }
 }
@@ -108,6 +111,29 @@ pub(crate) async fn send_json<T: for<'de> Deserialize<'de>>(
     if let Some((body, prefer)) = body {
         request = request.header("prefer", prefer).json(body);
     }
+    read_response(request).await
+}
+
+/// `DELETE` en nombre de la sesión; devuelve las filas borradas.
+pub(crate) async fn delete_rows(
+    catalog: &CatalogClient,
+    token: &str,
+    path: &str,
+    query: &[(&str, String)],
+) -> Result<Vec<Value>, Failure> {
+    let request = catalog
+        .client
+        .delete(format!("{}{path}", catalog.rest_base))
+        .header("apikey", &catalog.publishable_key)
+        .header("prefer", "return=representation")
+        .bearer_auth(token)
+        .query(query);
+    read_response(request).await
+}
+
+async fn read_response<T: for<'de> Deserialize<'de>>(
+    request: reqwest::RequestBuilder,
+) -> Result<T, Failure> {
     let response = request.send().await.map_err(|_| Failure::Upstream)?;
     match response.status() {
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => return Err(Failure::Unauthorized),
