@@ -97,5 +97,9 @@ Detalles y reproducción en `rust/README.md`. La migración funcional completa a
   - `PUT /api/me/library/{book_id}/progress`: porcentaje, minutos o capítulos, como `saveCatalogUserBookProgress`. En modo capítulos también guarda el total en `book_reading_metadata`.
   - `PUT /api/me/library/{book_id}/score`: de 1 a 5, solo sobre una fila que ya existe (404 si no).
   - La fila nueva siempre lleva el `legacy_id` de la sesión, y un `PATCH` nunca cambia la propietaria.
-  - `remove` (quitar el libro de la biblioteca) no está incluido todavía.
-- Aún no está conectado al frontend ni probado contra Supabase real. Pendiente: quitar libros, reseñas, y la comprobación en Preview con una cuenta de prueba.
+- Quitar libros y reseñas en `rust/src/reviews.rs`, como `removeCatalogUserBook`, `saveBookReview` y `deleteBookReview`:
+  - `DELETE /api/me/library/{book_id}`: borra solo la fila de la sesión.
+  - `PUT /api/me/reviews/{book_id}`: puntuación entera de 1 a 5 o vacía. Si no es `rating_only`, exige la lectura terminada (403 si no) y guarda reseña, sensaciones (claves conocidas, sin repetir, máximo 5) y atmósfera (cada eje de 0 a 100, 50 por defecto).
+  - `DELETE /api/me/reviews/{book_id}?target=rating|review|all`: borra solo la parte indicada.
+  - Diferencias con la web: devuelve `{ok, book_id, message}` en vez de recargar todas las reseñas del libro, y un eje de atmósfera no numérico cuenta como 50 en vez de enviarse vacío. La lectura agregada de reseñas (`getBookReviews`) queda pendiente.
+- Aún no está conectado al frontend ni probado contra Supabase real. Pendiente: la lectura de reseñas y la comprobación en Preview con una cuenta de prueba.
