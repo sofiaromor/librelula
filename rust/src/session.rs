@@ -31,9 +31,13 @@ const STATUSES: [&str; 6] = [
     "dropped",
 ];
 
-enum Failure {
+pub(crate) enum Failure {
     Unauthorized,
     Upstream,
+    /// 400 con un mensaje para la persona usuaria.
+    Invalid(&'static str),
+    /// 404 con un mensaje para la persona usuaria.
+    NotFound(&'static str),
 }
 
 impl From<Failure> for ApiError {
@@ -41,11 +45,14 @@ impl From<Failure> for ApiError {
         match failure {
             Failure::Unauthorized => api_error(
                 StatusCode::UNAUTHORIZED,
-                "Inicia sesión para ver tu biblioteca.",
+                "Inicia sesión para usar tu biblioteca.",
             ),
-            Failure::Upstream => {
-                api_error(StatusCode::BAD_GATEWAY, "No se pudo obtener tu biblioteca.")
-            }
+            Failure::Upstream => api_error(
+                StatusCode::BAD_GATEWAY,
+                "No se pudo completar la operación con tu biblioteca.",
+            ),
+            Failure::Invalid(message) => api_error(StatusCode::BAD_REQUEST, message),
+            Failure::NotFound(message) => api_error(StatusCode::NOT_FOUND, message),
         }
     }
 }
@@ -73,21 +80,35 @@ fn safe_uuid(id: &str) -> bool {
         })
 }
 
-async fn get_json<T: for<'de> Deserialize<'de>>(
+pub(crate) async fn get_json<T: for<'de> Deserialize<'de>>(
     catalog: &CatalogClient,
     token: &str,
     path: &str,
     query: &[(&str, String)],
 ) -> Result<T, Failure> {
-    let response = catalog
+    send_json(catalog, token, reqwest::Method::GET, path, query, None).await
+}
+
+/// Petición a Supabase en nombre de la sesión; `body` va como JSON con su
+/// cabecera `Prefer` (p. ej. `return=representation`).
+pub(crate) async fn send_json<T: for<'de> Deserialize<'de>>(
+    catalog: &CatalogClient,
+    token: &str,
+    method: reqwest::Method,
+    path: &str,
+    query: &[(&str, String)],
+    body: Option<(&Value, &str)>,
+) -> Result<T, Failure> {
+    let mut request = catalog
         .client
-        .get(format!("{}{path}", catalog.rest_base))
+        .request(method, format!("{}{path}", catalog.rest_base))
         .header("apikey", &catalog.publishable_key)
         .bearer_auth(token)
-        .query(query)
-        .send()
-        .await
-        .map_err(|_| Failure::Upstream)?;
+        .query(query);
+    if let Some((body, prefer)) = body {
+        request = request.header("prefer", prefer).json(body);
+    }
+    let response = request.send().await.map_err(|_| Failure::Upstream)?;
     match response.status() {
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => return Err(Failure::Unauthorized),
         status if !status.is_success() => return Err(Failure::Upstream),
@@ -110,7 +131,10 @@ struct AuthUser {
 }
 
 /// Perfil de la sesión, como `getCurrentProfile`; `None` si aún no tiene perfil.
-async fn current_profile(catalog: &CatalogClient, token: &str) -> Result<Option<Value>, Failure> {
+pub(crate) async fn current_profile(
+    catalog: &CatalogClient,
+    token: &str,
+) -> Result<Option<Value>, Failure> {
     let user: AuthUser = get_json(catalog, token, "/auth/v1/user", &[]).await?;
     if !safe_uuid(&user.id) {
         return Err(Failure::Unauthorized);
@@ -149,7 +173,7 @@ fn build_counts(items: &[Value]) -> Value {
     Value::Object(counts)
 }
 
-fn private(body: Value) -> Response {
+pub(crate) fn private(body: Value) -> Response {
     let mut response = Json(body).into_response();
     response
         .headers_mut()
@@ -157,7 +181,7 @@ fn private(body: Value) -> Response {
     response
 }
 
-fn unconfigured() -> ApiError {
+pub(crate) fn unconfigured() -> ApiError {
     api_error(
         StatusCode::SERVICE_UNAVAILABLE,
         "Configura la conexión con Supabase.",

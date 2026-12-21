@@ -3,11 +3,12 @@ use axum::{
     extract::{Query, State},
     http::StatusCode,
     response::Html,
-    routing::get,
+    routing::{get, put},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+mod library_writes;
 mod original_catalog;
 mod session;
 mod ui;
@@ -127,6 +128,18 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
         .route("/api/catalog/filters", get(catalog_filters))
         .route("/api/me", get(session::me))
         .route("/api/me/library", get(session::my_library))
+        .route(
+            "/api/me/library/{book_id}/status",
+            put(library_writes::save_status),
+        )
+        .route(
+            "/api/me/library/{book_id}/progress",
+            put(library_writes::save_progress),
+        )
+        .route(
+            "/api/me/library/{book_id}/score",
+            put(library_writes::save_score),
+        )
         .route(
             "/health",
             get(|| async { Json(json!({"status": "ok", "service": "librelula-rust"})) }),
