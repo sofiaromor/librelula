@@ -14,9 +14,9 @@ use crate::{
     session::{Failure, bearer_token, current_profile, get_json, private, send_json, unconfigured},
 };
 
-const CLUB_FIELDS: &str = "id,owner_id,name,description,visibility,current_book_id,banner_url,icon_url,accent_color,invite_code,next_meeting_at,meeting_label,rules,reading_plan_enabled,reading_plan_unlocked_chapter,reading_plan_next_unlock_at,reading_plan_interval_days,reading_plan_chapters_per_period,created_at,updated_at";
-const PROFILE_FIELDS: &str = "id,legacy_id,username,display_name,avatar";
-const BOOK_FIELDS: &str = "id,title,author,cover,pages,genre,year,saga_name,saga_number";
+pub(crate) const CLUB_FIELDS: &str = "id,owner_id,name,description,visibility,current_book_id,banner_url,icon_url,accent_color,invite_code,next_meeting_at,meeting_label,rules,reading_plan_enabled,reading_plan_unlocked_chapter,reading_plan_next_unlock_at,reading_plan_interval_days,reading_plan_chapters_per_period,created_at,updated_at";
+pub(crate) const PROFILE_FIELDS: &str = "id,legacy_id,username,display_name,avatar";
+pub(crate) const BOOK_FIELDS: &str = "id,title,author,cover,pages,genre,year,saga_name,saga_number";
 const MEMBERSHIP_FIELDS: &str =
     "club_id,role,status,current_chapter,current_page,progress,joined_at";
 const DISCOVER_LIMIT: u32 = 18;
@@ -24,7 +24,7 @@ const MEDIA_BUCKET: &str = "club-media";
 const SIGNED_SECONDS: u32 = 3600;
 
 /// Clave de texto como `String(value)` en JavaScript.
-fn key(value: Option<&Value>) -> Option<String> {
+pub(crate) fn key(value: Option<&Value>) -> Option<String> {
     match value? {
         Value::Number(n) => Some(n.to_string()),
         Value::String(s) if !s.trim().is_empty() => Some(s.trim().to_owned()),
@@ -32,7 +32,7 @@ fn key(value: Option<&Value>) -> Option<String> {
     }
 }
 
-fn unique(values: impl IntoIterator<Item = Option<String>>) -> Vec<String> {
+pub(crate) fn unique(values: impl IntoIterator<Item = Option<String>>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for value in values.into_iter().flatten() {
         if !out.contains(&value) {
@@ -114,7 +114,7 @@ pub fn media_object_path(value: &str) -> String {
 }
 
 /// Codifica cada segmento de la ruta del objeto para la URL de Storage.
-fn encode_object_path(path: &str) -> Option<String> {
+pub(crate) fn encode_object_path(path: &str) -> Option<String> {
     let segments: Vec<&str> = path.split('/').collect();
     if segments
         .iter()
@@ -142,7 +142,11 @@ fn encode_object_path(path: &str) -> Option<String> {
 }
 
 /// `resolveClubMediaAsset`: URL firmada si se puede; si no, la pública.
-async fn resolve_media(catalog: &CatalogClient, token: &str, value: Option<&Value>) -> String {
+pub(crate) async fn resolve_media(
+    catalog: &CatalogClient,
+    token: &str,
+    value: Option<&Value>,
+) -> String {
     let raw = value
         .and_then(Value::as_str)
         .unwrap_or_default()
