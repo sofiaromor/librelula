@@ -1656,14 +1656,16 @@
   margin: 10px 0 5px;
 }
 
-.clubs-invite-dialog > div {
+.clubs-invite-dialog > div,
+.clubs-invite-form > div {
   display: flex;
   justify-content: center;
   gap: 10px;
   margin-top: 15px;
 }
 
-.clubs-invite-dialog > div button:first-child {
+.clubs-invite-dialog > div button:first-child,
+.clubs-invite-form > div button:first-child {
   border: 0;
   background: transparent;
 }
@@ -7888,6 +7890,141 @@
 
   .clubs-my-card-v2:hover,
   .clubs-my-card-v2:focus-within {
+    transform: none;
+  }
+}
+
+
+/* Clubes · Descubrir v2: descripción, etiquetas y dos acciones claras. */
+.clubs-discover-grid article.clubs-discover-card {
+  position: relative;
+  grid-template-rows: 1fr auto;
+  overflow: hidden;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.clubs-discover-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--club-accent, #b66a49);
+}
+
+.clubs-discover-card:hover,
+.clubs-discover-card:focus-within {
+  transform: translateY(-2px);
+  border-color: #d3b393;
+  box-shadow: 0 12px 26px rgba(74, 40, 20, .12);
+}
+
+.clubs-discover-grid article.clubs-discover-card > img,
+.clubs-discover-grid article.clubs-discover-card > :first-child {
+  grid-row: 1 / span 2;
+}
+
+.clubs-discover-grid article .clubs-discover-description {
+  display: -webkit-box;
+  margin: -4px 0 8px;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: #6f5442;
+  font-size: .8rem;
+  line-height: 1.3;
+}
+
+.clubs-discover-author {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: .78rem;
+  font-style: normal;
+}
+
+.clubs-discover-grid article .clubs-discover-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.clubs-discover-chips b {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f4e8da;
+  color: #6b3d24;
+  font-size: .7rem;
+  font-weight: 600;
+}
+
+.clubs-discover-actions {
+  grid-column: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.clubs-discover-actions button {
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.clubs-discover-more {
+  border: 1px solid #e0cdb8;
+  background: transparent;
+  color: #6b3d24;
+}
+
+.clubs-discover-join {
+  border: 1px solid #8f4529;
+  background: #8f4529;
+  color: #fff7ee;
+}
+
+.clubs-discover-join:hover:not(:disabled) {
+  background: #a5532f;
+}
+
+.clubs-discover-join:disabled {
+  opacity: .7;
+  cursor: progress;
+}
+
+.clubs-discover-actions button:focus-visible,
+.clubs-invite-form button:focus-visible {
+  outline: 3px solid #e2a56f;
+  outline-offset: 2px;
+}
+
+.clubs-invite-form {
+  display: contents;
+}
+
+.clubs-invite-form button[type="submit"]:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+  /* El carrusel se mide con su contenedor (antes 84vw se salía por la derecha). */
+  .clubs-discover-grid article.clubs-discover-card {
+    flex: 0 0 min(86%, 380px);
+  }
+
+  .clubs-discover-grid article.clubs-discover-card:only-child {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clubs-discover-card,
+  .clubs-discover-card:hover,
+  .clubs-discover-card:focus-within {
+    transition: none;
     transform: none;
   }
 }

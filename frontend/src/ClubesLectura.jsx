@@ -3170,10 +3170,24 @@ export default function ClubesLectura({
           {filteredDiscover.length > 0 ? (
             <div className="clubs-discover-grid">
               {filteredDiscover.map((club) => (
-                <article key={club.id}>
+                <article key={club.id} className="clubs-discover-card" style={{ "--club-accent": club.accent_color || undefined }}>
                   <BookCover book={club.book} onOpen={onSelectBook} />
-                  <div><span>{club.visibility === "public" ? "◌ Club público" : "▣ Club privado"}</span><h3>{club.name}</h3><p>Leyendo ahora</p><strong>{club.book?.title || "Próxima lectura por elegir"}</strong><small>{club.member_count} miembros</small></div>
-                  <button type="button" onClick={() => enterClub(club)} disabled={joiningClubId === String(club.id)}>{joiningClubId === String(club.id) ? "Entrando…" : "Unirme"}</button>
+                  <div>
+                    <span>{club.visibility === "public" ? "◌ Club público" : "▣ Club privado"}</span>
+                    <h3>{club.name}</h3>
+                    {club.description && <p className="clubs-discover-description">{club.description}</p>}
+                    <p>Leyendo ahora</p>
+                    <strong>{club.book?.title || "Próxima lectura por elegir"}</strong>
+                    {club.book?.author && <em className="clubs-discover-author">{club.book.author}</em>}
+                    <span className="clubs-discover-chips">
+                      <b>♧ {Math.max(0, Number(club.member_count) || 0)} {Number(club.member_count) === 1 ? "miembro" : "miembros"}</b>
+                      {compactDate(club.next_meeting_at) && <b>◷ {compactDate(club.next_meeting_at).weekday} · {compactDate(club.next_meeting_at).time}</b>}
+                    </span>
+                  </div>
+                  <div className="clubs-discover-actions">
+                    <button type="button" className="clubs-discover-more" onClick={() => selectClub(club)}>Ver más</button>
+                    <button type="button" className="clubs-discover-join" onClick={() => enterClub(club)} disabled={joiningClubId === String(club.id)}>{joiningClubId === String(club.id) ? "Entrando…" : "Unirme"}</button>
+                  </div>
                 </article>
               ))}
             </div>
@@ -3185,9 +3199,11 @@ export default function ClubesLectura({
         </div>
 
         <aside className="clubs-recommended">
-          <span className="clubs-kicker">Una pequeña selección</span>
+          <span className="clubs-kicker">{discover.length ? "Los más animados ahora" : "Una pequeña selección"}</span>
           <h2>Para empezar</h2>
-          {(discover.length ? discover.slice(0, 4) : myClubs.slice(0, 4)).map((club) => (
+          {(discover.length
+            ? [...discover].sort((first, second) => (Number(second.member_count) || 0) - (Number(first.member_count) || 0)).slice(0, 4)
+            : myClubs.slice(0, 4)).map((club) => (
             <article className="clubs-recommended-row" key={club.id}>
               <BookCover book={club.book} onOpen={onSelectBook} />
               <button type="button" onClick={() => selectClub(club)}>
@@ -3213,8 +3229,10 @@ export default function ClubesLectura({
         <div className="clubs-modal-backdrop" onMouseDown={() => setInviteClub(null)}>
           <section className="clubs-invite-dialog" role="dialog" aria-modal="true" aria-labelledby="private-club-title" onMouseDown={(event) => event.stopPropagation()}>
             <span>▣</span><h2 id="private-club-title">Este club es privado</h2><p>Introduce el código que te ha enviado una persona del club.</p>
-            <input value={inviteCode} onChange={(event) => setInviteCode(event.target.value.toUpperCase())} placeholder="CÓDIGO DE INVITACIÓN" />
-            <div><button type="button" onClick={() => setInviteClub(null)}>Cancelar</button><button type="button" className="clubs-primary-button" onClick={joinPrivate}>Entrar</button></div>
+            <form className="clubs-invite-form" onSubmit={(event) => { event.preventDefault(); joinPrivate(); }}>
+              <input value={inviteCode} onChange={(event) => setInviteCode(event.target.value.toUpperCase())} placeholder="CÓDIGO DE INVITACIÓN" aria-label="Código de invitación" autoComplete="off" autoCapitalize="characters" spellCheck={false} autoFocus />
+              <div><button type="button" onClick={() => setInviteClub(null)}>Cancelar</button><button type="submit" className="clubs-primary-button" disabled={!inviteCode.trim()}>Entrar</button></div>
+            </form>
           </section>
         </div>
       )}
@@ -3223,8 +3241,10 @@ export default function ClubesLectura({
         <div className="clubs-modal-backdrop" onMouseDown={() => setCodeDialogOpen(false)}>
           <section className="clubs-invite-dialog" role="dialog" aria-modal="true" aria-labelledby="invite-club-title" onMouseDown={(event) => event.stopPropagation()}>
             <span>✦</span><h2 id="invite-club-title">Entrar con una invitación</h2><p>Pega el código del club privado que te han compartido.</p>
-            <input value={inviteCode} onChange={(event) => setInviteCode(event.target.value.toUpperCase())} placeholder="CÓDIGO DE INVITACIÓN" />
-            <div><button type="button" onClick={() => setCodeDialogOpen(false)}>Cancelar</button><button type="button" className="clubs-primary-button" onClick={joinByCode}>Entrar</button></div>
+            <form className="clubs-invite-form" onSubmit={(event) => { event.preventDefault(); joinByCode(); }}>
+              <input value={inviteCode} onChange={(event) => setInviteCode(event.target.value.toUpperCase())} placeholder="CÓDIGO DE INVITACIÓN" aria-label="Código de invitación" autoComplete="off" autoCapitalize="characters" spellCheck={false} autoFocus />
+              <div><button type="button" onClick={() => setCodeDialogOpen(false)}>Cancelar</button><button type="submit" className="clubs-primary-button" disabled={!inviteCode.trim()}>Entrar</button></div>
+            </form>
           </section>
         </div>
       )}
