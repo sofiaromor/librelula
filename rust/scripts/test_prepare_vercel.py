@@ -20,6 +20,7 @@ class PackagingTests(unittest.TestCase):
                 "rust/src/lib.rs": "// test library\n",
                 "rust/src/main.rs": "// test binary\n",
                 "rust/src/original_catalog.rs": "// test catalog\n",
+                "rust/src/session.rs": "// test session\n",
                 "rust/src/ui.rs": "// test ui\n",
                 "rust/static/app.css": "/* test */\n",
                 "images/icon.png": "test image bytes",
@@ -55,6 +56,8 @@ class PackagingTests(unittest.TestCase):
             self.assertEqual(rewrites, {
                 "/api/catalog/books": "/api/catalog",
                 "/api/catalog/filters": "/api/catalog",
+                "/api/me": "/api/catalog",
+                "/api/me/library": "/api/catalog",
                 "/health": "/api/catalog",
                 "/librelula/images/covers/:path*": "/images/covers/:path*",
             })

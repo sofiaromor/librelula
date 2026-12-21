@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 mod original_catalog;
+mod session;
 mod ui;
 
 pub fn original_site_app(
@@ -58,6 +59,7 @@ async fn original_entry_redirect(uri: axum::http::Uri) -> axum::response::Redire
 pub struct CatalogClient {
     client: reqwest::Client,
     endpoint: String,
+    rest_base: String,
     filters_endpoint: String,
     publishable_key: String,
 }
@@ -73,6 +75,7 @@ impl CatalogClient {
                 "{}/rest/v1/rpc/catalog_books_page",
                 base_url.trim_end_matches('/')
             ),
+            rest_base: base_url.trim_end_matches('/').to_owned(),
             publishable_key: publishable_key.to_owned(),
             filters_endpoint: format!(
                 "{}/rest/v1/rpc/catalog_filter_options",
@@ -122,6 +125,8 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
         .route("/api/books", get(books))
         .route("/api/catalog/books", get(original_catalog::books))
         .route("/api/catalog/filters", get(catalog_filters))
+        .route("/api/me", get(session::me))
+        .route("/api/me/library", get(session::my_library))
         .route(
             "/health",
             get(|| async { Json(json!({"status": "ok", "service": "librelula-rust"})) }),
@@ -188,7 +193,7 @@ pub struct CatalogPage {
     pub total_pages: u64,
 }
 
-type ApiError = (StatusCode, Json<Value>);
+pub(crate) type ApiError = (StatusCode, Json<Value>);
 
 #[derive(Deserialize, Serialize)]
 struct FilterOptions {
@@ -234,7 +239,7 @@ async fn catalog_filters(
     ))
 }
 
-fn api_error(status: StatusCode, message: &str) -> ApiError {
+pub(crate) fn api_error(status: StatusCode, message: &str) -> ApiError {
     (status, Json(json!({"error": message})))
 }
 
