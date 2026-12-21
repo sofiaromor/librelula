@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { deleteRustBookReview, fetchRustBookReviews, rustReviewsEnabled, saveRustBookReview } from "./rustSessionApi.js";
 
 const ATMOSPHERE_KEYS = ["pace", "tension", "darkness", "warmth", "emotion", "immersion"];
 const DEFAULT_ATMOSPHERE = Object.fromEntries(ATMOSPHERE_KEYS.map((key) => [key, 50]));
@@ -195,6 +196,7 @@ async function requireCompletedReading(bookId, legacyUserId) {
 }
 export async function getBookReviews({ bookId }) {
   const cleanId = cleanBookId(bookId);
+  if (rustReviewsEnabled()) return fetchRustBookReviews(cleanId);
   const legacyUserId = await getCurrentLegacyUserId();
 
   const { data: book, error: bookError } = await supabase
@@ -399,6 +401,16 @@ export async function getBookReviews({ bookId }) {
   };
 }
 export async function saveBookReview(body = {}) {
+  if (rustReviewsEnabled()) {
+    const bookId = cleanBookId(body.book_id ?? body.bookId);
+    return saveRustBookReview(bookId, {
+      score: body.score,
+      rating_only: Boolean(body.rating_only),
+      review: body.review,
+      vibes: body.vibes,
+      atmosphere: body.atmosphere,
+    });
+  }
   const { bookId, legacyUserId } = await requireWritableReviewContext(
     body.book_id ?? body.bookId,
   );
@@ -481,6 +493,9 @@ export async function saveBookReview(body = {}) {
   };
 }
 export async function deleteBookReview(body = {}) {
+  if (rustReviewsEnabled()) {
+    return deleteRustBookReview(cleanBookId(body.book_id ?? body.bookId), cleanText(body.target || "all"));
+  }
   const { bookId, legacyUserId } = await requireWritableReviewContext(
     body.book_id ?? body.bookId,
   );

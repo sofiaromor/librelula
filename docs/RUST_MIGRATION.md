@@ -84,6 +84,36 @@ Primer servicio funcional migrado a Rust: `GET /api/catalog/filters`, con activa
 
 Detalles y reproducción en `rust/README.md`. La migración funcional completa a Rust, QA privado/exhaustivo y despliegue del backend Rust continúan pendientes. Después se publicó la función de enlaces a perfiles en la web original `https://librelula.vercel.app`, con autorización explícita de producción: despliegue `dpl_8kkfEr1ytAmEpUPHwBMDkZnDsvtM`, Ready, 68/68 assets verificados y redirects legados conservados. Véase `docs/PROFILE_LINKS_RELEASE.md`. No se editaron libros ni se cambiaron planes. No se hicieron commits ni pushes: evitar que un futuro despliegue Git sobrescriba el cambio sin sincronizar antes el código por un flujo autorizado.
 
+## Autenticación y biblioteca personal (paso 4, iniciado)
+
+`rust/src/session.rs` añade `GET /api/me` y `GET /api/me/library`. La API no tiene permisos propios: reenvía a Supabase el token de acceso de la sesión que trae cada petición (`Authorization: Bearer`) junto con la clave publicable, de modo que RLS decide qué ve cada persona.
+- Nunca usa `service_role`, no guarda ni registra el token y no comparte cachés entre peticiones (`Cache-Control: no-store`, `Vary: Authorization`).
+- Rechaza con 401, sin llamar a Supabase, cualquier petición sin token o con un token que no tenga forma de JWT. Una sesión caducada o desconocida también devuelve 401.
+- Defensa en profundidad: solo acepta el perfil cuyo `id` coincide con el usuario de la sesión, y descarta cualquier fila de `user_books` ajena aunque RLS fallara.
+- `/api/me/library` replica `getMyLibrary` (mismas columnas, orden y recuentos por estado). Quedan fuera los lomos personalizados y las ediciones visuales, que vienen de otras consultas.
+- Pruebas de aislamiento en `rust/tests/session_library.rs`, con un Supabase simulado que aplica RLS por token. Incluyen peticiones simultáneas de dos personas y un RLS mal configurado a propósito.
+- Escrituras en `rust/src/library_writes.rs`, con las mismas reglas que la web:
+  - `PUT /api/me/library/{book_id}/status`: transiciones de `buildStatusPatch` (fechas, progreso y número de lecturas). Inserta la fila si no existe y comprueba antes que el libro esté en el catálogo.
+  - `PUT /api/me/library/{book_id}/progress`: porcentaje, minutos o capítulos, como `saveCatalogUserBookProgress`. En modo capítulos también guarda el total en `book_reading_metadata`.
+  - `PUT /api/me/library/{book_id}/score`: de 1 a 5, solo sobre una fila que ya existe (404 si no).
+  - La fila nueva siempre lleva el `legacy_id` de la sesión, y un `PATCH` nunca cambia la propietaria.
+- Quitar libros y reseñas en `rust/src/reviews.rs`, como `removeCatalogUserBook`, `saveBookReview` y `deleteBookReview`:
+  - `DELETE /api/me/library/{book_id}`: borra solo la fila de la sesión.
+  - `PUT /api/me/reviews/{book_id}`: puntuación entera de 1 a 5 o vacía. Si no es `rating_only`, exige la lectura terminada (403 si no) y guarda reseña, sensaciones (claves conocidas, sin repetir, máximo 5) y atmósfera (cada eje de 0 a 100, 50 por defecto).
+  - `DELETE /api/me/reviews/{book_id}?target=rating|review|all`: borra solo la parte indicada.
+  - Diferencias con la web: devuelve `{ok, book_id, message}` en vez de recargar todas las reseñas del libro, y un eje de atmósfera no numérico cuenta como 50 en vez de enviarse vacío. La lectura agregada de reseñas (`getBookReviews`) queda pendiente.
+- Lectura de reseñas en `rust/src/review_read.rs`: `GET /api/books/{book_id}/reviews` replica `getBookReviews` con el mismo resumen, la misma distribución y el mismo orden (la propia primero, luego por fecha y por id; como mucho 100). Devuelve también la reseña propia, las sensaciones y la atmósfera de la comunidad y las opciones del formulario.
+  - La sesión es opcional: sin `Authorization` consulta como visitante y no envía ningún token. Con él, reenvía el de la sesión. RLS decide qué filas se ven.
+  - Un `Authorization` mal formado devuelve 401 en vez de tratarse como visitante.
+  - Las sugerencias por sinopsis siguen los valores fijos de `main`; las de #56 aún no están fusionadas.
+- **Conexión con el frontend, apagada por defecto** (`frontend/src/lib/rustSessionApi.js`):
+  - `VITE_RUST_LIBRARY=true` lleva a Rust `getMyLibrary` (solo el perfil y las filas base; lomos y ediciones visuales siguen igual), `saveCatalogUserBookStatus`, `saveCatalogUserBookProgress`, `removeCatalogUserBook` y `updateLibraryScore`.
+  - `VITE_RUST_REVIEWS=true` lleva a Rust `getBookReviews`, `saveBookReview` y `deleteBookReview`. Tras guardar o borrar, vuelve a leer las reseñas, como la web.
+  - Sin estas variables, el build conserva sus consultas originales a Supabase.
+  - El adaptador envía el token de la sesión actual al mismo origen. Las escrituras sin sesión no llegan a Rust, y los errores muestran el mensaje de Rust, nunca datos vacíos.
+  - Con `VITE_RUST_LIBRARY`, puntuar un libro que no está en la biblioteca da error; la web original no avisaba.
+- No probado contra Supabase real. Pendiente: activar los interruptores en una Preview y recorrerla con una cuenta de prueba.
+
 ## Clubes de lectura (paso 5, iniciado)
 
 Inventario de la versión original: `frontend/src/ClubesLectura.jsx` (≈3.200 líneas), `frontend/src/lib/clubsApi.js` y los scripts SQL `supabase/reading-clubs*.sql`. Incluye 10 tablas con RLS, capítulos con desbloqueo según el progreso (spoilers), citas y asistencia, publicaciones con reacciones y moderación, marcapáginas o logros, invitaciones por código, estantería del club y avisos de no leídos.

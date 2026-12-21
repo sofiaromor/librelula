@@ -16,7 +16,7 @@ SOURCE_FILES = (
     ("rust/vercel/api/catalog.rs", "api/catalog.rs"),
     ("rust/Cargo.toml", "rust/Cargo.toml"),
     *((name, name) for name in (
-        "rust/src/lib.rs", "rust/src/main.rs", "rust/src/clubs.rs", "rust/src/original_catalog.rs",
+        "rust/src/lib.rs", "rust/src/main.rs", "rust/src/session.rs", "rust/src/library_writes.rs", "rust/src/reviews.rs", "rust/src/review_read.rs", "rust/src/clubs.rs", "rust/src/original_catalog.rs",
         "rust/src/ui.rs", "rust/static/app.css",
     )),
 )
@@ -76,7 +76,7 @@ def prepare(root, build, output, allowlist):
         "functions": {"api/catalog.rs": {"maxDuration": 30}},
         "rewrites": [
             {"source": "/librelula/images/covers/:path*", "destination": "/images/covers/:path*"},
-            *({"source": path, "destination": "/api/catalog"} for path in ["/api/catalog/books", "/api/catalog/filters", "/api/clubs/public", "/health"]),
+            *({"source": path, "destination": "/api/catalog"} for path in ["/api/catalog/books", "/api/catalog/filters", "/api/me", "/api/me/library", "/api/me/library/:book_id/:field", "/api/me/library/:book_id", "/api/me/reviews/:book_id", "/api/books/:book_id/reviews", "/api/clubs/public", "/health"]),
         ],
         "redirects": [{"source": path, "destination": "/", "permanent": False} for path in ["/index.php", "/librelula/index.php"]],
     }

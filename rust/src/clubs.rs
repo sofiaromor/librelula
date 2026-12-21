@@ -10,13 +10,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
-use crate::{ApiError, CatalogClient, api_error};
+use crate::{ApiError, CatalogClient, api_error, session::get_json_as};
 
 /// Mismo límite que la pestaña «Descubrir» de la aplicación original.
 pub const PUBLIC_CLUBS_LIMIT: u32 = 18;
 const CLUB_FIELDS: &str = "id,name,description,visibility,current_book_id,banner_url,icon_url,accent_color,next_meeting_at,meeting_label,created_at";
 const BOOK_FIELDS: &str = "id,title,author,cover";
-const MAX_BYTES: usize = 1_000_000;
 
 #[derive(Deserialize)]
 struct ClubRow {
@@ -68,31 +67,6 @@ fn safe_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
 }
 
-async fn fetch<T: for<'de> Deserialize<'de>>(
-    catalog: &CatalogClient,
-    table: &str,
-    query: &[(&str, String)],
-) -> Result<T, ()> {
-    let mut response = catalog
-        .client
-        .get(format!("{}/rest/v1/{table}", catalog.rest_base))
-        .header("apikey", &catalog.publishable_key)
-        .query(query)
-        .send()
-        .await
-        .map_err(|_| ())?
-        .error_for_status()
-        .map_err(|_| ())?;
-    let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|_| ())? {
-        if bytes.len() + chunk.len() > MAX_BYTES {
-            return Err(());
-        }
-        bytes.extend_from_slice(&chunk);
-    }
-    serde_json::from_slice(&bytes).map_err(|_| ())
-}
-
 pub async fn public_clubs(
     State(catalog): State<Option<CatalogClient>>,
 ) -> Result<Json<Value>, ApiError> {
@@ -108,9 +82,10 @@ pub async fn public_clubs(
             "No se pudieron obtener los clubes públicos.",
         )
     };
-    let rows: Vec<ClubRow> = fetch(
+    let rows: Vec<ClubRow> = get_json_as(
         &catalog,
-        "reading_clubs",
+        None,
+        "/rest/v1/reading_clubs",
         &[
             ("select", CLUB_FIELDS.to_owned()),
             ("visibility", "eq.public".to_owned()),
@@ -137,9 +112,10 @@ pub async fn public_clubs(
     let books: BTreeMap<String, BookRow> = if ids.is_empty() {
         BTreeMap::new()
     } else {
-        let list: Vec<BookRow> = fetch(
+        let list: Vec<BookRow> = get_json_as(
             &catalog,
-            "books",
+            None,
+            "/rest/v1/books",
             &[
                 ("select", BOOK_FIELDS.to_owned()),
                 ("id", format!("in.({})", ids.join(","))),
