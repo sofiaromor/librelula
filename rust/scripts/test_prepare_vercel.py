@@ -1,0 +1,74 @@
+"""Synthetic packaging fixtures only; no provider calls or account files."""
+import os
+import hashlib
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+from prepare_vercel import prepare
+
+
+class PackagingTests(unittest.TestCase):
+    def test_only_allowlisted_sources_and_public_assets_are_staged(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
+            root = Path(directory).resolve()
+            fixtures = {
+                "rust/vercel/Cargo.toml": '[dependencies]\nlibrelula-web = { path = ".." }\n',
+                "rust/vercel/Cargo.lock": "# test lock\n",
+                "rust/vercel/api/catalog.rs": "// test handler\n",
+                "rust/Cargo.toml": "# test library\n",
+                "rust/src/lib.rs": "// test library\n",
+                "rust/src/main.rs": "// test binary\n",
+                "rust/src/original_catalog.rs": "// test catalog\n",
+                "rust/src/ui.rs": "// test ui\n",
+                "rust/static/app.css": "/* test */\n",
+                "images/icon.png": "test image bytes",
+                "rust/.local/test-dist/index.html": "test landing",
+                "rust/.local/test-dist/assets/main.js": 'const route = "/api/catalog/books";',
+                "rust/.env": "SYNTHETIC_TEST_FIXTURE_NOT_A_SECRET",
+                "rust/target/private.exe": "test excluded binary",
+            }
+            for name, body in fixtures.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(body.encode())
+            output = root / "rust/.local/test-stage"
+            build = root / "rust/.local/test-dist"
+            allowlist = [
+                {"path": public, "sha256": hashlib.sha256(fixtures[source].encode()).hexdigest()}
+                for public, source in [
+                    ("index.html", "rust/.local/test-dist/index.html"),
+                    ("assets/main.js", "rust/.local/test-dist/assets/main.js"),
+                    ("images/icon.png", "images/icon.png"),
+                ]
+            ]
+            (build / "assets/unreviewed.js").write_text("not in manifest")
+            (root / "images/unreviewed.png").write_text("not in manifest")
+            manifest = prepare(root, build, output, allowlist)
+            self.assertTrue((output / "api/catalog.rs").is_file())
+            self.assertTrue((output / "public/images/icon.png").is_file())
+            self.assertFalse(any(output.rglob("unreviewed.*")))
+            self.assertFalse(any(path.name.startswith(".env") or path.suffix == ".exe" for path in output.rglob("*")))
+            self.assertIn('path = "rust"', (output / "Cargo.toml").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["vercel_config"]["outputDirectory"], "public")
+            rewrites = {rule["source"]: rule["destination"] for rule in manifest["vercel_config"]["rewrites"]}
+            self.assertEqual(rewrites, {
+                "/api/catalog/books": "/api/catalog",
+                "/api/catalog/filters": "/api/catalog",
+                "/health": "/api/catalog",
+                "/librelula/images/covers/:path*": "/images/covers/:path*",
+            })
+            self.assertEqual(manifest["production_deployed"], False)
+            with self.assertRaises(FileExistsError):
+                prepare(root, build, output, allowlist)
+            with self.assertRaisesRegex(ValueError, "Hash mismatch"):
+                prepare(root, build, output.with_name("mismatch"), [dict(item, sha256="0" * 64) for item in allowlist])
+            with self.assertRaisesRegex(ValueError, "Invalid public path"):
+                prepare(root, build, output.with_name("outside"), [*allowlist, {"path": "assets/../index.html", "sha256": "0" * 64}])
+            with mock.patch("prepare_vercel.Path.is_symlink", autospec=True, side_effect=lambda path: path == build / "assets"):
+                with self.assertRaisesRegex(ValueError, "Linked path"):
+                    prepare(root, build, output.with_name("linked"), allowlist)
+
+
+if __name__ == "__main__":
+    unittest.main()

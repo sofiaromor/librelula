@@ -1,0 +1,15 @@
+[package]
+name = "librelula-vercel"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+librelula-web = { path = ".." }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tower = "0.5"
+vercel_runtime = { version = "=2.4.1", features = ["axum"] }
+
+[[bin]]
+name = "librelula-catalog"
+path = "api/catalog.rs"

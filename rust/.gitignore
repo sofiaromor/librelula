@@ -1,0 +1,7 @@
+/target/
+/vercel/target/
+__pycache__/
+/.local/
+.env
+.env.*
+!.env.example

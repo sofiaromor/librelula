@@ -1,0 +1,85 @@
+# Librélula — migración paralela a Rust
+
+## Alcance confirmado
+
+- Mantener la aplicación web y desarrollar la versión Rust en paralelo.
+- Objetivo de alojamiento: 0 €/mes, condicionado a cuotas gratuitas y disponibilidad de los proveedores. No habilitar servicios de pago ni sobreconsumo facturable.
+- Conservar catálogo, fichas, portadas, cuentas, biblioteca personal, estados de lectura y reseñas.
+- Mejorar la interfaz sin perder funciones existentes dentro del alcance.
+- Excluir de la nueva versión la subida, almacenamiento y lectura de PDF/EPUB. No eliminar archivos ni registros existentes como parte de esta decisión.
+- No reemplazar la web publicada hasta probar la alternativa. No hacer commits ni pushes sin solicitud.
+
+## Evidencia del punto de partida
+
+Repositorio local: `C:/Users/sofia/librelula`.
+Remoto: `https://github.com/sofiaromor/librelula`.
+Revisión local y main remoto consultados: `8689384dfb519fab42c8cb4af9a7641c33331748`.
+El árbol de trabajo estaba limpio antes de crear este documento.
+
+- `frontend/src/lib/catalogApi.js` consulta las funciones RPC `catalog_books_page` y `catalog_filter_options` de Supabase; no asumir que el PHP histórico sea el backend activo de todas las pantallas.
+- `frontend/src/lib/supabase.js` configura autenticación de Supabase mediante variables de entorno. No se han leído archivos de credenciales.
+- `supabase/catalog-pagination.sql` define búsqueda, filtros, ordenación y paginación con seguridad del invocador. Incluye campos PDF/EPUB que no deben exponerse en el contrato de la nueva aplicación.
+- Hay funciones sociales, clubes, notificaciones, colecciones y visuales de libros en el repositorio. Requieren inventario y pruebas de paridad antes de afirmar una migración completa.
+- No se han consultado datos de usuarios ni medido el uso real de la base de datos o Storage.
+
+## Arquitectura propuesta, pendiente de pruebas
+
+- Frontend Rust con Leptos y compilación WebAssembly para alojamiento estático.
+- API Rust con Axum.
+- Conservar inicialmente Supabase para datos y autenticación, respetando RLS. No introducir una clave service_role en el navegador ni usarla para eludir permisos.
+- Un contrato explícito para fichas bibliográficas sin campos ni rutas de documentos PDF/EPUB.
+- CSS y recursos existentes reutilizables tras revisión; Rust no elimina HTML/CSS ni garantiza ausencia total de JavaScript de integración.
+
+## Secuencia de implementación
+
+1. Preparar compilador Rust, herramientas de enlace de Windows y target WebAssembly; comprobar compilación y ejecución reales.
+2. Crear un directorio aislado `rust/` sin modificar el build ni despliegue actual.
+3. Implementar una primera ruta vertical: API y catálogo paginado con búsqueda, estados de carga/error y pruebas. Verificarla con datos autorizados, sin presentar fixtures como datos de producción.
+4. Incorporar autenticación y biblioteca personal, estados, reseñas y controles de acceso con pruebas de aislamiento entre usuarios.
+5. Revisar paridad de funciones sociales, colecciones, clubes y presentación de libros; acordar cualquier exclusión adicional.
+6. Preparar configuración de despliegue gratuito, respaldos y procedimiento de recuperación. Confirmar planes, cuotas y acceso antes de crear servicios.
+7. Publicar una URL de pruebas independiente; validar móvil, escritorio, permisos y consumo antes de cualquier sustitución de la web actual.
+
+## Condiciones del alojamiento consideradas
+
+Fuentes consultadas:
+- https://render.com/docs/free
+- https://supabase.com/pricing
+- https://developers.cloudflare.com/pages/platform/limits/
+
+Render Free tiene disco efímero y suspensión por inactividad: nunca almacenar allí la única copia de datos. Su PostgreSQL gratuito caduca a los 30 días y no se propone para persistencia de Librélula.
+Supabase Free publica cuotas de 500 MB de base de datos y 1 GB de archivos, además de transferencia limitada y posible pausa por inactividad. Son condiciones del proveedor, no una medición de esta cuenta ni garantía futura.
+Cloudflare Pages es candidato para el frontend estático; no equivale a alojar un proceso Axum nativo.
+Las portadas también consumen almacenamiento o transferencia. Excluir PDF/EPUB reduce el consumo pero no demuestra que todos los datos quepan.
+No se han creado servicios ni conectado nuevas cuentas.
+
+## Entorno de desarrollo verificado
+
+- Rustup se ha instalado mediante el paquete oficial `Rustlang.Rustup` de Winget. Se verificaron `rustc 1.100.1`, `cargo 1.100.1` y el toolchain activo `stable-x86_64-pc-windows-msvc`. Sus ejecutables están en `C:/Users/sofia/.cargo/bin/`; no asumir que las sesiones ya abiertas tengan el PATH actualizado.
+- Después de la intervención de la usuaria, `vswhere` detecta `Microsoft.VisualStudio.Component.VC.Tools.x86.x64` en `C:\Program Files\Microsoft Visual Studio\18\Community`.
+- Docker CLI existe, pero el motor Linux no responde; no hay una vía de compilación por contenedor disponible actualmente.
+- Winget identifica el instalador oficial `Rustlang.Rustup`.
+
+La usuaria autorizó instalar las herramientas y pidió explicaciones durante el proceso para aprender: explicar brevemente objetivo, cambio y verificación antes de cada fase, mostrando resultados reales y distinguiendo instalación de prueba funcional.
+
+Los intentos iniciales fallaron por falta de elevación y porque el instalador no reconoció la ruta pasada con barras `/`. El mensaje de cancelación no demostró una acción de la usuaria. La vía visible `Modificar` permitió seleccionar la carga C++; la usuaria confirmó después haber completado el paso. No se eludió UAC.
+
+Verificación real: se compiló y ejecutó un programa de comprobación fuera del repositorio, y su ejecutable de pruebas terminó con `2 passed; 0 failed`. Comprueba una ida y vuelta UTF-8 y lectura real del directorio de trabajo; no son pruebas de funcionalidades de Librélula. Se instaló el target `wasm32-unknown-unknown` y se compiló también un archivo WebAssembly cuya cabecera se verificó. El módulo WebAssembly aún no se ha ejecutado en navegador. El programa y sus binarios están en el scratch del perfil bajo el nombre `librelula-rust-toolchain-check`; son comprobaciones del entorno, no código de aplicación.
+
+## Estado
+
+**Preview nativa ya desplegada:** `dpl_HfJV7A9ceJQGYfgzFQjJZyyYTkfp`, Ready, en `https://libr-lula-rhvq52c3r-ghospi.vercel.app`, proyecto Hobby existente. API con 28/28 consultas coincidentes, 980 libros e igualdad de filtros; 67 assets idénticos y HTML original más el único script observado de la barra Preview de Vercel. Pasan 20 pruebas Rust, 126 frontend y 1 de empaquetado. Producción canónica permanece en la release de perfiles. La Preview exige acceso Vercel; revisión visual alojada y promoción pendientes. Detalles de seguridad, pruebas y evidencia en `docs/RUST_VERCEL_PREVIEW.md`.
+
+**Avance más reciente:** el catálogo original completo se consulta ahora a través de `GET /api/catalog/books` en el build local opt-in `VITE_RUST_CATALOG_BOOKS=true`, conservando los 22 campos de la RPC y las referencias a documentos, sin retirar lectores. Se compararon 28 consultas reales y todos los 980 libros aprobados, en 17 páginas de hasta 60 registros, sin IDs duplicados ni diferencias de metadatos. Pasan 18 pruebas Rust y 126 frontend, con Clippy, formato, build y ESLint correctos. Navegador autenticado: catálogo, página 2, búsqueda Circe y ficha. Producción Rust aún pendiente; la web publicada conserva la release de perfiles. Contrato, evidencia, límites y reproducción en `docs/RUST_CATALOG_CONTRACT.md`. Los párrafos siguientes documentan etapas anteriores y sus recuentos en ese momento.
+
+Preparación, inventario y comprobación del compilador realizados. Existe una primera implementación independiente en `rust/`: Axum, Leptos SSR, búsqueda y paginación de solo lectura, contrato sin campos de documentos, propuesta CSS adaptable y cabeceras de seguridad. Las cinco pruebas de integración pasan; Clippy con `-D warnings` y compilación pasan. El servidor local responde en `http://127.0.0.1:3210/`. Es SSR, no todavía el frontend WebAssembly estático propuesto.
+
+La incidencia de conexión quedó resuelta después de que la propietaria iniciara sesión: el dashboard confirmó que `librelula` estaba pausado y conservaba los datos. Se reanudó mediante `Resume project` y `Resume`, manteniendo el plan FREE. El panel confirmó `Restoration complete!`; la API Rust devuelve 200 con 980 libros declarados por Supabase y 41 páginas a 24 por página. Dos páginas reales devuelven 24 libros cada una sin IDs solapados; búsqueda `caos`: 2 resultados; búsqueda inexistente: 0. No se han descargado ni auditado las 980 fichas. Se revisó visualmente la primera página a 1280 y 390 píxeles, sin desbordamiento horizontal; algunas portadas ya vienen del origen como «Imagen no disponible» y queda revisión completa de imágenes y metadatos. La web canónica comprobada es `https://librelula.vercel.app`, no el alias antiguo con guion. El plan Free sigue sujeto a posibles pausas por inactividad.
+
+La instrucción posterior exige conservar absolutamente toda la página original, no sustituirla por la demo. Se añadió un modo Axum que sirve el build original y sus imágenes sin alterar sus fuentes ni retirar el lector existente. Prueba en `http://127.0.0.1:3211/`; la demo queda en 3210. Las 100 pruebas del frontend y 9 pruebas Rust pasan, Clippy y compilación pasan. Se verificaron 89 respuestas HTTP idénticas a archivos de build/imágenes y ausencia de cambios en frontend, catalogo, images, API y supabase. Esto integra el servidor Rust, pero no convierte React a Rust ni prueba todavía todas las funciones privadas.
+
+Respaldo de código/historial y archivos Rust sin commit verificado en `C:/Users/sofia/Documents/Librelula-backups/before-original-rust-20261215-081841/`; no es un respaldo de Supabase/Storage. Matriz de 17 pantallas y 6 pestañas de perfil en `docs/RUST_PRESERVATION.md`. La propietaria ya inició sesión en la aplicación local y se registraron diez recorridos/vistas de lectura. Biblioteca personal, reseñas, favoritos, actividad, colecciones, panel de clubes, catálogo y ficha cargan; las escrituras y el lector con guardado automático siguen sin probar.
+
+Primer servicio funcional migrado a Rust: `GET /api/catalog/filters`, con activación solo en el build local mediante `VITE_RUST_CATALOG_FILTERS=true`. La respuesta se comparó exactamente con la RPC original de Supabase: 39 años y 13 géneros. El único archivo original modificado es `frontend/src/lib/catalogApi.js`, con una bifurcación opt-in; se añadieron un adaptador y sus pruebas. JSX, CSS, catálogo compilado original, imágenes, PHP y SQL no se modificaron. Pasan 102 pruebas frontend, 12 pruebas Rust, Clippy, formato y ESLint de los archivos frontend tocados. El servidor local se reinició y se comprobó que la sesión y el catálogo siguen disponibles.
+
+Detalles y reproducción en `rust/README.md`. La migración funcional completa a Rust, QA privado/exhaustivo y despliegue del backend Rust continúan pendientes. Después se publicó la función de enlaces a perfiles en la web original `https://librelula.vercel.app`, con autorización explícita de producción: despliegue `dpl_8kkfEr1ytAmEpUPHwBMDkZnDsvtM`, Ready, 68/68 assets verificados y redirects legados conservados. Véase `docs/PROFILE_LINKS_RELEASE.md`. No se editaron libros ni se cambiaron planes. No se hicieron commits ni pushes: evitar que un futuro despliegue Git sobrescriba el cambio sin sincronizar antes el código por un flujo autorizado.
