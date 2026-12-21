@@ -184,36 +184,21 @@
 
 .book3d-back-copy {
   position: absolute;
-  inset: 9%;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  inset: 6%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: pre-line;
   color: var(--book-ink, #fff4df);
   text-shadow: 0 1px 2px #0006;
   pointer-events: none;
 }
 
-.book3d-back-copy small {
-  font-size: 8px;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-.book3d-back-copy strong {
-  font-size: 15px;
-  line-height: 1.15;
-}
-
-.book3d-back-copy > span {
-  flex: 1;
-  overflow: hidden;
-  font-size: 10px;
-  line-height: 1.55;
-  white-space: pre-line;
-}
-
-.book3d-back-copy em {
-  font-size: 9px;
+@supports (max-height: round(down, 88%, 1lh)) {
+  .book3d-back-copy {
+    max-height: round(down, 88%, 1lh);
+  }
 }
 
 .book3d-paper-lines {

@@ -110,11 +110,14 @@ function normalizedItem(value, index) {
     warnings: Array.isArray(item.warnings)
       ? item.warnings.map(cleanText).filter(Boolean)
       : [],
+    preparationErrors: Array.isArray(item.errors)
+      ? item.errors.map(cleanText).filter(Boolean)
+      : [],
   };
 }
 
 function itemErrors(item, allItems) {
-  const errors = [];
+  const errors = [...item.preparationErrors];
 
   if (!item.title) errors.push("Falta el título");
   if (!item.author) errors.push("Falta el autor");

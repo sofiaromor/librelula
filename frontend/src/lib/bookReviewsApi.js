@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { suggestFromSynopsis } from "./synopsisSuggestions.js";
 
 const ATMOSPHERE_KEYS = ["pace", "tension", "darkness", "warmth", "emotion", "immersion"];
 const DEFAULT_ATMOSPHERE = Object.fromEntries(ATMOSPHERE_KEYS.map((key) => [key, 50]));
@@ -33,7 +34,6 @@ const VIBES = {
   revealing: ["Revelador", "Cambia alguna perspectiva", "impact"],
 };
 
-const DEFAULT_VIBES = ["immersive", "agile", "emotional", "reflective"];
 
 function apiError(message, status = 500) {
   const error = new Error(message);
@@ -199,7 +199,7 @@ export async function getBookReviews({ bookId }) {
 
   const { data: book, error: bookError } = await supabase
     .from("books")
-    .select("id")
+    .select("id, synopsis")
     .eq("id", cleanId)
     .maybeSingle();
 
@@ -345,13 +345,14 @@ export async function getBookReviews({ bookId }) {
     }
   }
 
+  const suggestions = suggestFromSynopsis(book.synopsis);
   const insightVibes = vibeCounts.size
     ? [...vibeCounts.entries()]
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
         .slice(0, 4)
         .map(([key, count]) => vibeRow(key, count, "community"))
         .filter(Boolean)
-    : DEFAULT_VIBES.map((key) => vibeRow(key, 0, "synopsis")).filter(Boolean);
+    : suggestions.vibes.map((key) => vibeRow(key, 0, "synopsis")).filter(Boolean);
 
   const atmosphereRows = atmosphere || [];
   const participantCount = atmosphereRows.length;
@@ -373,12 +374,11 @@ export async function getBookReviews({ bookId }) {
       source: participantCount > 0 ? "community" : "synopsis",
       participant_count: participantCount,
       vibes: insightVibes,
-      atmosphere: participantCount > 0 ? averageAtmosphere(atmosphereRows) : DEFAULT_ATMOSPHERE,
+      atmosphere: participantCount > 0 ? averageAtmosphere(atmosphereRows) : suggestions.atmosphere,
     },
     suggestions: {
       source: "synopsis",
-      vibes: DEFAULT_VIBES,
-      atmosphere: DEFAULT_ATMOSPHERE,
+      ...suggestions,
     },
     options: {
       vibes: Object.entries(VIBES).map(([key, [label, description, category]]) => ({

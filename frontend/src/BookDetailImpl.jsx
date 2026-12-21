@@ -1743,6 +1743,7 @@ export default function BookDetail({ book, onBack, onEdit, onOpenSaga, onSelectA
               </div>
 
               <div className="book-vibes-grid">
+                {insightVibes.length === 0 && <p>No hay suficientes pistas en la sinopsis para sugerir sensaciones.</p>}
                 {insightVibes.map((vibe) => (
                   <article className="book-vibe-card" key={vibe.key}>
                     <VibeIcon name={vibe.key} />
@@ -1769,7 +1770,9 @@ export default function BookDetail({ book, onBack, onEdit, onOpenSaga, onSelectA
               </div>
 
               <div className="book-atmosphere-list">
-                {atmosphereDisplay.map((item) => (
+                {insightSource === "synopsis" && atmosphereDisplay.every(({ value }) => value === 50)
+                  ? <p>No hay suficientes pistas para estimar la atmósfera.</p>
+                  : atmosphereDisplay.map((item) => (
                   <div className="book-atmosphere-row" key={item.key}>
                     <span className="book-atmosphere-name">
                       <strong>{item.label}</strong>

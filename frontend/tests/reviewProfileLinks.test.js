@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { suggestFromSynopsis } from "../src/lib/synopsisSuggestions.js";
 
 const apiSource = readFileSync(new URL("../src/lib/bookReviewsApi.js", import.meta.url), "utf8");
 const profileId = "12345678-1234-4234-8234-123456789abc";
@@ -29,7 +30,7 @@ test("profile navigation does not make the reader thread public or change its ta
 });
 
 // Exercise the real API with only its Supabase transport replaced (no credentials).
-function reviewApi({ profiles = [{ legacy_id: 7, id: profileId }], profileError = null } = {}) {
+function reviewApi({ profiles = [{ legacy_id: 7, id: profileId }], profileError = null, synopsis = "", vibes = [], atmosphere = [] } = {}) {
   const queries = [];
   const rows = [
     { id: 1, legacy_user_id: 7, score: 4, notes: "  Una reseña  ", started_at: "2026-01-01", finished_at: "2026-02-01" },
@@ -47,10 +48,10 @@ function reviewApi({ profiles = [{ legacy_id: 7, id: profileId }], profileError 
         maybeSingle() { return this; },
         then(resolve, reject) {
           const data = {
-            books: { id: "book-1" },
+            books: { id: "book-1", synopsis },
             user_books: rows,
-            review_vibes: [],
-            review_atmosphere: [],
+            review_vibes: vibes,
+            review_atmosphere: atmosphere,
             legacy_users: [{ legacy_id: 7, username: "Lectora", avatar: "avatar.png" }],
             profiles,
           }[table];
@@ -59,8 +60,8 @@ function reviewApi({ profiles = [{ legacy_id: 7, id: profileId }], profileError 
       };
     },
   };
-  const source = apiSource.replace(/^import .*supabase.*;\s*/m, "").replaceAll("export async function", "async function");
-  const api = new Function("supabase", `${source}\nreturn { getBookReviews };`)(supabase);
+  const source = apiSource.replace(/^import .*;$/gm, "").replaceAll("export async function", "async function");
+  const api = new Function("supabase", "suggestFromSynopsis", `${source}\nreturn { getBookReviews };`)(supabase, suggestFromSynopsis);
   return { ...api, queries };
 }
 
@@ -77,6 +78,16 @@ test("review API adds the RLS-visible profile UUID without replacing legacy owne
     table: "profiles", columns: "id, legacy_id", in: ["legacy_id", [7, 8]],
   });
   assert.deepEqual(result.summary, { avg_rating: 3.5, total_ratings: 2, total_reviews: 1, distribution: { 1: 0, 2: 0, 3: 1, 4: 1, 5: 0 }  });
+});
+
+test("the review API returns book-specific suggestions, keeping community atmosphere authoritative", async () => {
+  const synopsis = "Los vampiros y una maldición acechan en una noche eterna.";
+  const automatic = await reviewApi({ synopsis }).getBookReviews({ bookId: "book-1" });
+  assert.equal(automatic.insights.source, "synopsis");
+  assert.ok(automatic.insights.vibes.some(({ key }) => key === "dark"));
+  const community = await reviewApi({ synopsis, atmosphere: [{ darkness: 20 }] }).getBookReviews({ bookId: "book-1" });
+  assert.equal(community.insights.source, "community");
+  assert.equal(community.insights.atmosphere.darkness, 20);
 });
 
 test("unresolved, denied and malformed profile mappings never fabricate review destinations", async () => {
