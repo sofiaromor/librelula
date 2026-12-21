@@ -92,4 +92,10 @@ Detalles y reproducción en `rust/README.md`. La migración funcional completa a
 - Defensa en profundidad: solo acepta el perfil cuyo `id` coincide con el usuario de la sesión, y descarta cualquier fila de `user_books` ajena aunque RLS fallara.
 - `/api/me/library` replica `getMyLibrary` (mismas columnas, orden y recuentos por estado). Quedan fuera los lomos personalizados y las ediciones visuales, que vienen de otras consultas.
 - Pruebas de aislamiento en `rust/tests/session_library.rs`, con un Supabase simulado que aplica RLS por token. Incluyen peticiones simultáneas de dos personas y un RLS mal configurado a propósito.
-- Aún no está conectado al frontend ni probado contra Supabase real. Pendiente: escrituras (estado, progreso, puntuación), reseñas, y la comprobación en Preview con una cuenta de prueba.
+- Escrituras en `rust/src/library_writes.rs`, con las mismas reglas que la web:
+  - `PUT /api/me/library/{book_id}/status`: transiciones de `buildStatusPatch` (fechas, progreso y número de lecturas). Inserta la fila si no existe y comprueba antes que el libro esté en el catálogo.
+  - `PUT /api/me/library/{book_id}/progress`: porcentaje, minutos o capítulos, como `saveCatalogUserBookProgress`. En modo capítulos también guarda el total en `book_reading_metadata`.
+  - `PUT /api/me/library/{book_id}/score`: de 1 a 5, solo sobre una fila que ya existe (404 si no).
+  - La fila nueva siempre lleva el `legacy_id` de la sesión, y un `PATCH` nunca cambia la propietaria.
+  - `remove` (quitar el libro de la biblioteca) no está incluido todavía.
+- Aún no está conectado al frontend ni probado contra Supabase real. Pendiente: quitar libros, reseñas, y la comprobación en Preview con una cuenta de prueba.
