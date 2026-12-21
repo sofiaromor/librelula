@@ -8,6 +8,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+mod club_detail;
 mod clubs;
 mod clubs_hub;
 mod library_writes;
@@ -155,6 +156,7 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
         )
         .route("/api/clubs/public", get(clubs::public_clubs))
         .route("/api/me/clubs", get(clubs_hub::clubs_hub))
+        .route("/api/me/clubs/{club_id}", get(club_detail::club_detail))
         .route(
             "/health",
             get(|| async { Json(json!({"status": "ok", "service": "librelula-rust"})) }),

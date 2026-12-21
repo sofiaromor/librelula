@@ -121,6 +121,21 @@ export async function fetchRustClubsHub(options = {}) {
   return { profile: data.profile ?? null, myClubs: data.myClubs, discoverClubs: data.discoverClubs };
 }
 
+// Ficha del club: mismas claves que getClubDetail. Los mensajes de capítulos
+// que aún no puedes leer llegan vacíos y con locked: true.
+export async function fetchRustClubDetail(clubId, options = {}) {
+  const fallback = "No se pudo abrir el club.";
+  const id = Number(clubId);
+  if (!Number.isInteger(id) || id <= 0) throw failure(fallback, 400);
+  const data = await call(`/api/me/clubs/${id}`, { ...options, fallback });
+  if (data?.ok !== true || !data.club || !Array.isArray(data.posts) || !Array.isArray(data.members)) {
+    throw failure(fallback, 502);
+  }
+  const detail = { ...data };
+  delete detail.ok;
+  return detail;
+}
+
 export async function deleteRustBookReview(bookId, target = "all", options = {}) {
   const fallback = "No se pudo borrar tu opinión.";
   const query = new URLSearchParams({ target: String(target || "all") });

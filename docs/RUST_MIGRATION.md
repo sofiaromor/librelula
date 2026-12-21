@@ -132,4 +132,11 @@ Segundo servicio, ya con la sesión del paso 4: `GET /api/me/clubs` (`rust/src/c
 - Si no se puede recalcular la próxima cita, se usa la guardada. Un fallo en el recuento de socios es un error, nunca ceros.
 - Se activa en el frontend con `VITE_RUST_CLUBS=true`, apagado por defecto.
 
-Pendiente en clubes: la ficha del club (`getClubDetail`, con capítulos y bloqueo de spoilers), unirse y salir, progreso, publicaciones, citas y moderación.
+Tercer servicio: `GET /api/me/clubs/{club_id}` (`rust/src/club_detail.rs`) replica `getClubDetail`, la ficha del club.
+- Quien no es socia recibe solo la portada del club y su libro, sin `invite_code`, y no se piden sus mensajes.
+- Las socias reciben socios, capítulos, mensajes de la lectura actual (los 150 más recientes de 240), reacciones, citas, logros, estantería y mensajes sin leer, igual que en la web.
+- **Bloqueo de spoilers también en Rust.** La política RLS de `reading_club_posts` (`supabase/reading-clubs-v3.sql`) ya oculta los capítulos que la socia aún no puede leer. Como segunda capa, para quien no es propietaria ni moderadora, los mensajes de capítulos posteriores a `min(capítulo propio, capítulo abierto por el plan)` (la regla de `reading_club_can_access_chapter`) llegan sin texto, cita, imagen ni reacciones, con `locked: true`.
+- Si falla `reading_club_unlocked_chapter`, se usa la columna guardada; si falla `reader_book_latest_updates`, se sigue sin ellas, como la web.
+- Usa el mismo interruptor `VITE_RUST_CLUBS`.
+
+Pendiente en clubes: unirse y salir, progreso, publicaciones y reacciones, citas y moderación.

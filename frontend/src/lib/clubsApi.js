@@ -1,5 +1,5 @@
 import { supabase } from "./supabase.js";
-import { fetchRustClubsHub } from "./rustSessionApi.js";
+import { fetchRustClubDetail, fetchRustClubsHub } from "./rustSessionApi.js";
 
 const PROFILE_FIELDS = "id, legacy_id, username, display_name, avatar";
 const BOOK_FIELDS = "id, title, author, cover, pages, genre, year, saga_name, saga_number";
@@ -845,6 +845,8 @@ export async function revokeClubBookmark(achievementId) {
 }
 
 export async function getClubDetail(clubId) {
+  // Opt-in: la ficha a través de la API Rust, con el bloqueo de spoilers en el servidor.
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return fetchRustClubDetail(clubId);
   const profile = await currentProfile();
   const id = Number(clubId);
 

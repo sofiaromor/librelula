@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  deleteRustBookReview, fetchRustBookReviews, fetchRustClubsHub, fetchRustMyLibrary, removeRustBook,
+  deleteRustBookReview, fetchRustBookReviews, fetchRustClubDetail, fetchRustClubsHub, fetchRustMyLibrary, removeRustBook,
   saveRustBookProgress, saveRustBookReview, saveRustBookScore, saveRustBookStatus,
 } from "../src/lib/rustSessionApi.js";
 
@@ -123,4 +123,17 @@ test("clubs hub keeps the original keys and rejects malformed data", async () =>
   const bad = fakeFetch({ "GET /api/me/clubs": [200, { ok: true, myClubs: {} }] });
   await assert.rejects(() => fetchRustClubsHub({ getToken: async () => TOKEN, fetchImpl: bad }), /No se pudieron cargar los clubes/);
   await assert.rejects(() => fetchRustClubsHub({ getToken: async () => null, fetchImpl: bad }), (error) => error.status === 401);
+});
+
+test("club detail drops the ok flag and validates the id and shape", async () => {
+  const calls = [];
+  const fetchImpl = fakeFetch({
+    "GET /api/me/clubs/5": [200, { ok: true, club: { id: 5 }, members: [], posts: [{ id: 1, locked: true }] }],
+  }, calls);
+  const detail = await fetchRustClubDetail("5", { getToken: async () => TOKEN, fetchImpl });
+  assert.deepEqual(detail, { club: { id: 5 }, members: [], posts: [{ id: 1, locked: true }] });
+  await assert.rejects(() => fetchRustClubDetail("../x", { getToken: async () => TOKEN, fetchImpl }), (error) => error.status === 400);
+  const bad = fakeFetch({ "GET /api/me/clubs/5": [200, { ok: true, club: null }] });
+  await assert.rejects(() => fetchRustClubDetail(5, { getToken: async () => TOKEN, fetchImpl: bad }), /No se pudo abrir el club/);
+  assert.equal(calls.length, 1);
 });
