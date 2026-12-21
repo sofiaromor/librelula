@@ -5,10 +5,12 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.error import URLError
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from libros.painted_edges import detect_painted_edges
+from libros.cover_quality import download_cover_color
 
 MAPA_GENEROS = {
     "narrativa fantastica": "Fantasía",
@@ -122,6 +124,12 @@ def saga_canonica(value: object) -> str:
     if not raw:
         return ""
     return SAGA_ALIASES.get(identidad_saga(raw), raw)
+
+
+def nombre_de_saga(value: str) -> bool:
+    name = identidad_saga(value)
+    return bool(name and not re.fullmatch(r"(?:libro|tomo|volumen|parte|novela|fantasia|gotico)(?: \d+)?", name)
+                and not re.match(r"(?:biblioteca|coleccion|bolsillo|bestseller)\b", name))
 
 
 def isbn(value: object) -> str:
@@ -276,21 +284,35 @@ def normalizar_titulo_mayusculas(value: object) -> str:
 
     return f"{principal} {sufijo}".strip() if sufijo else principal
 
-def transformar(registro: dict, posicion: int) -> dict:
+def transformar(registro: dict, posicion: int, review: dict | None = None, *, verify_cover: bool = False) -> dict:
+    review = review or {}
+    source_review = url_https(review.get("source"))
+    if review and not source_review:
+        raise ValueError("La revisión editorial requiere una URL HTTPS como evidencia")
+    if source_review:
+        registro = dict(registro)
+        for field, key in {"author": "autora", "edition": "edicion", "synopsis": "sinopsis",
+                           "cover": "imagen_portada", "saga_name": "saga", "saga_number": "saga_numero"}.items():
+            if field in review:
+                registro[key] = review[field]
     original_title = texto(registro.get("titulo") or registro.get("titulo_original"))
     original_title = normalizar_titulo_mayusculas(original_title)
     title, title_saga_name, title_saga_number = normalizar_saga_en_titulo(
         original_title
     )
     source_saga_name, source_saga_number = datos_saga(registro.get("saga"))
-    explicit_saga_number = entero(registro.get("saga_numero"))
+    explicit_saga_number = entero(registro.get("saga_numero")) if nombre_de_saga(source_saga_name) else None
+    if not nombre_de_saga(source_saga_name):
+        source_saga_name, source_saga_number = "", None
+    if not nombre_de_saga(title_saga_name):
+        title, title_saga_name, title_saga_number = original_title, "", None
 
     saga_name = saga_canonica(source_saga_name or title_saga_name)
-    saga_number = (
-        explicit_saga_number
-        or title_saga_number
-        or source_saga_number
-    )
+    numbers = {n for n in (explicit_saga_number, title_saga_number, source_saga_number) if n}
+    conflict = len(numbers) > 1 or bool(source_saga_name and title_saga_name and identidad_saga(saga_canonica(source_saga_name)) != identidad_saga(saga_canonica(title_saga_name)))
+    if conflict:
+        saga_name, title = "", original_title
+    saga_number = next(iter(numbers), None) if saga_name else None
 
     # Fallback para títulos como: Pecados 6. Rey de la gula.
     if saga_name and not saga_number:
@@ -318,13 +340,12 @@ def transformar(registro: dict, posicion: int) -> dict:
             title = f"{title} ({saga_name}, #{saga_number})"
 
     detected_title_base, detected_edition = separar_edicion(title)
-    # Se recalcula para no conservar el sufijo antiguo '(Saga 3)' del JSON raw.
-    title_base = detected_title_base
-    edition = texto(registro.get("edicion")) or detected_edition
+    title_base = SAGA_FINAL_TITULO.sub("", detected_title_base).strip() if saga_name and saga_number else detected_title_base
     special_binding = texto(
         registro.get("encuadernacion_especial")
         or registro.get("special_binding")
     )
+    edition = texto(registro.get("edicion")) or detected_edition
     author = texto(registro.get("autora"))
     synopsis = texto(registro.get("sinopsis"))
     normalized_isbn = isbn(registro.get("isbn"))
@@ -335,6 +356,18 @@ def transformar(registro: dict, posicion: int) -> dict:
     cover = url_https(registro.get("imagen_portada"))
     warnings = [texto(item) for item in registro.get("avisos", []) if texto(item)]
     errors: list[str] = []
+    color = texto(review.get("hero_color") or registro.get("hero_color")).upper()
+    color = color if re.fullmatch(r"#[0-9A-F]{6}", color) and color != "#4A4A52" else ""
+    if verify_cover:
+        try:
+            color = download_cover_color(cover)
+        except (ValueError, OSError, URLError) as exc:
+            color = ""
+            errors.append(f"Portada no validada: {exc}")
+        if not normalized_isbn or len(synopsis) < 120:
+            errors.append("El control de calidad requiere ISBN y una sinopsis de al menos 120 caracteres")
+    if conflict:
+        errors.append("Fuentes en conflicto sobre la saga o el número de tomo")
 
     if not title:
         errors.append("Falta el título")
@@ -399,7 +432,8 @@ def transformar(registro: dict, posicion: int) -> dict:
             url_https(image) for image in (registro.get("imagenes_producto") or [])
             if isinstance(image, str) and url_https(image)
         ))[:8] if isinstance(registro.get("imagenes_producto"), list) else [],
-        "hero_color": texto(registro.get("hero_color")),
+        "hero_color": color,
+        "editorial_evidence_url": source_review,
         "provider": "casa_del_libro",
         "source_id": texto(registro.get("source_id")) or normalized_isbn or source_url,
         "source_url": source_url,
@@ -417,6 +451,8 @@ def main() -> None:
     )
     parser.add_argument("entrada", type=Path)
     parser.add_argument("salida", type=Path)
+    parser.add_argument("--revisiones", type=Path, help="JSON de correcciones editoriales por ISBN, con source HTTPS")
+    parser.add_argument("--verificar-portadas", action="store_true", help="Comprueba imagen/ISBN/sinopsis y calcula el fondo")
     args = parser.parse_args()
 
     with args.entrada.open(encoding="utf-8") as source:
@@ -425,7 +461,9 @@ def main() -> None:
     if not isinstance(raw, list):
         raise SystemExit("La entrada debe ser una lista JSON de libros.")
 
-    result = [transformar(item, index + 1) for index, item in enumerate(raw)]
+    reviews = json.loads(args.revisiones.read_text(encoding="utf-8")) if args.revisiones else {}
+    result = [transformar(item, index + 1, reviews.get(isbn(item.get("isbn"))),
+                          verify_cover=args.verificar_portadas) for index, item in enumerate(raw)]
     seen_isbns: set[str] = set()
     seen_sources: set[str] = set()
 
