@@ -915,33 +915,47 @@ function CreateClubPanel({ onClose, onCreated }) {
   );
 }
 
-function ClubCard({ club, onSelect, isSelected = false }) {
+function ClubCard({ club, onSelect, onEnter, isSelected = false, isBusy = false }) {
   const meeting = compactDate(club.next_meeting_at);
   const progress = Math.max(0, Math.min(100, Number(club.membership?.progress) || 0));
+  const members = Math.max(0, Number(club.member_count) || 0);
   return (
-    <button
-      type="button"
-      className={`clubs-my-card${isSelected ? " is-selected" : ""}`}
-      style={clubBackground(club)}
-      onClick={() => onSelect(club)}
-      aria-pressed={isSelected}
-    >
+    <article className={`clubs-my-card clubs-my-card-v2${isSelected ? " is-selected" : ""}`} style={clubBackground(club)}>
+      <button
+        type="button"
+        className="clubs-my-card-select"
+        onClick={() => onSelect(club)}
+        aria-pressed={isSelected}
+        aria-label={`Ver resumen de ${club.name}`}
+      />
       <ClubIcon club={club} className="clubs-my-card-icon" />
       <span className="clubs-my-card-copy">
-        <small>Leyendo ahora</small>
+        <span className="clubs-my-card-badges">
+          {club.is_owner && <b className="is-owner">Tu club</b>}
+          {club.visibility === "private" && <b>Privado</b>}
+        </span>
         <strong>{club.name}</strong>
         <span>{club.book?.title || "Lectura por escoger"}</span>
         <em>{club.book?.author || ""}</em>
-        <span className="clubs-card-progress-label">Tu progreso · {progress}%</span>
-        <span className="clubs-card-progress">
+        <span className="clubs-card-progress-label">
+          {club.book ? `Tu progreso · ${progress}%` : "Aún no hay libro en marcha"}
+        </span>
+        <span className="clubs-card-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label="Tu progreso">
           <i style={{ width: `${progress}%` }} />
         </span>
       </span>
-      <span className="clubs-my-card-meta">
-        <b>{club.member_count} miembros</b>
-        {meeting && <b>{meeting.weekday} · {meeting.time}</b>}
+      <span className="clubs-my-card-footer">
+        <span className="clubs-my-card-chips">
+          <b>♧ {members} {members === 1 ? "miembro" : "miembros"}</b>
+          {meeting && <b className="is-meeting">◷ {meeting.weekday} · {meeting.time}</b>}
+        </span>
+        {onEnter && (
+          <button type="button" className="clubs-my-card-enter" onClick={() => onEnter(club)} disabled={isBusy}>
+            {isBusy ? "Abriendo…" : "Entrar ›"}
+          </button>
+        )}
       </span>
-    </button>
+    </article>
   );
 }
 
@@ -3107,6 +3121,9 @@ export default function ClubesLectura({
         <article className="clubs-hub-pulse-next">
           <span aria-hidden="true">◷</span>
           <div><strong>{nextMeeting ? `${nextMeeting.day} ${nextMeeting.month}` : "Sin fecha"}</strong><small>{nextMeetingClub ? `Próxima cita · ${nextMeetingClub.name}` : "Añade una cita al club"}</small></div>
+          {nextMeetingClub && (
+            <button type="button" className="clubs-hub-pulse-link" onClick={() => enterClub(nextMeetingClub)} aria-label={`Abrir ${nextMeetingClub.name}`}>Ir ›</button>
+          )}
         </article>
       </section>
 
@@ -3114,7 +3131,7 @@ export default function ClubesLectura({
         <header><h2>Mis clubes</h2><span>{myClubs.length} en tu estantería social</span></header>
         {myClubs.length > 0 ? (
           <div className="clubs-my-grid">
-            {myClubs.map((club) => <ClubCard key={club.id} club={club} onSelect={selectClub} isSelected={String(club.id) === String(selectedClubId)} />)}
+            {myClubs.map((club) => <ClubCard key={club.id} club={club} onSelect={selectClub} onEnter={enterClub} isBusy={joiningClubId === String(club.id)} isSelected={String(club.id) === String(selectedClubId)} />)}
           </div>
         ) : (
           <div className="clubs-empty-card clubs-empty-wide">

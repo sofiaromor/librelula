@@ -7698,3 +7698,196 @@
     gap: 5px;
   }
 }
+
+
+/* Clubes · tarjetas v2: acción directa, insignias y foco visible. */
+.clubs-my-card-v2 {
+  min-height: 196px;
+  padding-bottom: 56px;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.clubs-my-card-v2::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(28, 14, 6, .18) 0%, rgba(28, 14, 6, .72) 100%);
+  pointer-events: none;
+}
+
+.clubs-my-card-v2:hover,
+.clubs-my-card-v2:focus-within {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px rgba(36, 19, 9, .26);
+}
+
+.clubs-my-card-select {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.clubs-my-card-select:focus-visible,
+.clubs-my-card-enter:focus-visible,
+.clubs-hub-pulse-link:focus-visible {
+  outline: 3px solid #f3c58d;
+  outline-offset: 2px;
+}
+
+.clubs-my-card-v2 > .clubs-my-card-icon,
+.clubs-my-card-v2 .clubs-my-card-copy {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.clubs-my-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 0;
+}
+
+.clubs-my-card-badges b,
+.clubs-my-card-chips b {
+  padding: 3px 9px;
+  border: 1px solid rgba(255, 240, 220, .3);
+  border-radius: 999px;
+  background: rgba(20, 10, 4, .38);
+  color: #fff3e2;
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  backdrop-filter: blur(4px);
+}
+
+.clubs-my-card-badges b.is-owner {
+  border-color: rgba(243, 197, 141, .7);
+  background: rgba(217, 135, 85, .5);
+}
+
+.clubs-my-card-footer {
+  position: absolute;
+  inset: auto 14px 12px 14px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.clubs-my-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.clubs-my-card-chips b.is-meeting {
+  border-color: rgba(243, 197, 141, .55);
+}
+
+.clubs-my-card-enter,
+.clubs-hub-pulse-link {
+  flex: none;
+  pointer-events: auto;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #f3e2c7;
+  color: #4a2814;
+  font-weight: 700;
+  font-size: .82rem;
+  cursor: pointer;
+  transition: background .15s ease, transform .15s ease;
+}
+
+.clubs-my-card-enter:hover:not(:disabled),
+.clubs-hub-pulse-link:hover {
+  background: #fff4e3;
+  transform: translateX(2px);
+}
+
+.clubs-my-card-enter:disabled {
+  opacity: .7;
+  cursor: progress;
+}
+
+.clubs-hub-pulse article.clubs-hub-pulse-next {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+}
+
+.clubs-hub-pulse-link {
+  margin-left: auto;
+  align-self: center;
+  background: #5f351f;
+  color: #fff3e2;
+}
+
+.clubs-hub-pulse-link:hover {
+  background: #7a4528;
+}
+
+@media (max-width: 560px) {
+  .clubs-my-card-v2 {
+    min-height: 0;
+  }
+
+  .clubs-my-card-v2 {
+    /* El carrusel se mide con el contenedor, no con la pantalla: así «Entrar» nunca queda cortado. */
+    flex: 0 0 min(88%, 420px);
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 12px;
+    padding-bottom: 52px;
+  }
+
+  .clubs-my-card-v2:only-child {
+    flex-basis: 100%;
+  }
+
+  .clubs-my-card-v2 > .clubs-my-card-icon {
+    width: 60px;
+    height: 60px;
+  }
+
+  .clubs-my-card-footer {
+    inset: auto 10px 10px 10px;
+    gap: 6px;
+  }
+
+  .clubs-my-card-chips {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .clubs-my-card-chips b {
+    white-space: nowrap;
+    font-size: .66rem;
+  }
+
+  .clubs-my-card-enter {
+    padding: 8px 13px;
+  }
+
+  .clubs-hub-pulse-link {
+    padding: 6px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clubs-my-card-v2,
+  .clubs-my-card-enter,
+  .clubs-hub-pulse-link {
+    transition: none;
+  }
+
+  .clubs-my-card-v2:hover,
+  .clubs-my-card-v2:focus-within {
+    transform: none;
+  }
+}
