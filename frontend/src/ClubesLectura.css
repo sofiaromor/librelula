@@ -5210,7 +5210,8 @@
   background: #fffdf9;
 }
 
-.club-shelf-participant-list > article > img {
+.club-shelf-participant-list > article > img,
+.club-shelf-participant-list > article > .reader-profile-link img {
   width: 46px;
   height: 46px;
   border-radius: 50%;
@@ -6021,6 +6022,7 @@
 }
 
 .club-chat-list-item {
+  position: relative;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
@@ -6037,7 +6039,8 @@
 }
 
 .club-chat-list-item:hover,
-.club-chat-list-item:focus-visible {
+.club-chat-list-item:focus-visible,
+.club-chat-list-item:focus-within {
   background: #f7eee7;
 }
 
@@ -6052,7 +6055,8 @@
   cursor: not-allowed;
 }
 
-.club-chat-list-item:disabled {
+.club-chat-list-item:disabled,
+.club-chat-list-item.is-locked {
   opacity: .78;
 }
 
@@ -6130,6 +6134,25 @@
 
 .club-chat-list-preview {
   color: #786253;
+}
+
+.club-chat-open-conversation {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.club-chat-list-item > :not(.club-chat-open-conversation) {
+  position: relative;
+  pointer-events: none;
+}
+
+.club-chat-list-item .reader-profile-link {
+  pointer-events: auto;
 }
 
 .club-chat-list-meta {

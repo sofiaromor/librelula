@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const config = JSON.parse(fs.readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"));
+
+test("legacy stored cover URLs resolve to the existing public covers directory", () => {
+  const rule = config.rewrites?.find((item) => item.source === "/librelula/images/covers/:path*");
+  assert.ok(rule, "Stored /librelula/images/covers URLs must not return 404 in production");
+  assert.equal(rule.destination, "/images/covers/:path*");
+  const filename = "manual_f91e6273c2c25f16.jpg";
+  assert.equal(rule.destination.replace(":path*", filename), `/images/covers/${filename}`);
+});
+
+test("cover compatibility is scoped and retains the existing PHP entry redirects", () => {
+  for (const rule of config.rewrites || []) {
+    assert.equal(rule.source, "/librelula/images/covers/:path*");
+    assert.equal(rule.destination, "/images/covers/:path*");
+  }
+  for (const source of ["/index.php", "/librelula/index.php"]) {
+    assert.ok(config.redirects.some((rule) => rule.source === source && rule.destination === "/" && rule.permanent === false));
+  }
+});

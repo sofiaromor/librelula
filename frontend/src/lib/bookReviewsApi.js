@@ -263,6 +263,23 @@ export async function getBookReviews({ bookId }) {
     usersById = new Map((users || []).map((user) => [String(user.legacy_id), user]));
   }
 
+  // Resolve only profiles visible to the normal client under RLS.
+  // Missing mappings leave the review readable without inventing a link.
+  let profilesByLegacyId = new Map();
+  if (userIds.length) {
+    const { data: profiles, error: profilesError } = await supabase
+      .from("profiles")
+      .select("id, legacy_id")
+      .in("legacy_id", userIds);
+
+    if (!profilesError) {
+      profilesByLegacyId = new Map((profiles || [])
+        .filter((profile) => typeof profile.id === "string"
+          && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(profile.id))
+        .map((profile) => [String(profile.legacy_id), profile.id]));
+    }
+  }
+
   const reviews = rows
     .filter((row) => validScore(row.score) !== null || cleanText(row.notes))
     .sort((a, b) => {
@@ -284,6 +301,7 @@ export async function getBookReviews({ bookId }) {
 
       return {
         user_id: row.legacy_user_id,
+        profile_id: profilesByLegacyId.get(String(row.legacy_user_id)) || null,
         username: user.username || "Lectora",
         avatar: avatarPath(user.avatar),
         score: validScore(row.score),

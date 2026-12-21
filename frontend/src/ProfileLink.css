@@ -1,0 +1,40 @@
+.reader-profile-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.reader-profile-link:hover > strong,
+.reader-profile-link:hover.reader-profile-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.reader-profile-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.home-profile-avatar-link {
+  display: inline-flex;
+  align-self: start;
+  flex-shrink: 0;
+}
+
+.home-profile-avatar-link > img {
+  display: block;
+}
+
+.clubs-avatar-stack > .reader-profile-link {
+  display: inline-flex;
+  margin-left: -7px;
+}
+
+.clubs-avatar-stack > .reader-profile-link:first-child {
+  margin-left: 0;
+}
+
+.clubs-avatar-stack > .reader-profile-link img {
+  margin-left: 0;
+}

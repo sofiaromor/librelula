@@ -2,6 +2,7 @@ import { BasicPipeline, Vibrant as VibrantCore } from "@vibrant/core";
 import { DefaultGenerator } from "@vibrant/generator-default";
 import { BrowserImage } from "@vibrant/image-browser";
 import { MMCQ } from "@vibrant/quantizer-mmcq";
+import { loadDominantCoverColor } from "./lib/book3dPalette.js";
 
 const vibrantPipeline = new BasicPipeline()
   .filter.register(
@@ -45,8 +46,28 @@ function toHex({ r, g, b }) {
 
 export function normalizeHeroColor(value) {
   return isValidHeroColor(value)
-    ? String(value).toUpperCase()
+    ? String(value).trim().toUpperCase()
     : FALLBACK_HERO_COLOR;
+}
+
+export async function resolveBookHeroColor(coverSource, storedColor) {
+  if (isValidHeroColor(storedColor) && normalizeHeroColor(storedColor) !== FALLBACK_HERO_COLOR) {
+    return normalizeHeroColor(storedColor);
+  }
+  try {
+    const color = await loadDominantCoverColor(coverSource);
+    if (!isValidHeroColor(color)) return normalizeHeroColor(storedColor);
+    let rgb = {
+      r: Number.parseInt(color.slice(1, 3), 16),
+      g: Number.parseInt(color.slice(3, 5), 16),
+      b: Number.parseInt(color.slice(5, 7), 16),
+    };
+    // Keep the dominant hue while making bright covers readable with light text.
+    while (luminance(rgb) > LUMINANCE_THRESHOLD) rgb = darken(rgb, DARKEN_AMOUNT);
+    return toHex(rgb).toUpperCase();
+  } catch {
+    return normalizeHeroColor(storedColor);
+  }
 }
 
 export function lighten(hex, amount) {

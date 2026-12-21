@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import "./Navbar.css";
+import "./ProfileLink.css";
 import Inicio from "./Inicio.jsx";
 import BookDetail from "./BookDetail.jsx";
 import BooksCatalog from "./BooksCatalog.jsx";
@@ -961,6 +962,7 @@ useEffect(() => {
                   userId={session.user?.id}
                   onOpen={() => setUserMenuOpen(false)}
                   onOpenNotification={openNotification}
+                  onOpenProfile={openUserProfile}
                 />
               )}
 
@@ -1205,7 +1207,7 @@ useEffect(() => {
         )}
 
         {!sessionLoading && page === "add-friends" && isLoggedIn && (
-          <AddFriends onOpenProfile={openProfile} />
+          <AddFriends onOpenProfile={openProfile} onSelectProfile={openUserProfile} />
         )}
 
         {!sessionLoading && page === "library" && isLoggedIn && (
@@ -1258,6 +1260,7 @@ useEffect(() => {
             isAdmin={isAdmin}
             isLoggedIn={isLoggedIn}
             threadTarget={bookThreadTarget}
+            onSelectProfile={openUserProfile}
             openReviewOnLoad={bookReviewIntent}
             onOpenReader={(book) => openReader(book, "detail")}
           />

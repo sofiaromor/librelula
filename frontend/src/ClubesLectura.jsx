@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { publicUrl } from "./api.js";
+import ProfileLink from "./ProfileLink.js";
 import {
   awardClubBookmark,
   createClubMeeting,
@@ -235,15 +236,14 @@ function clubBackground(club) {
   };
 }
 
-function AvatarStack({ members = [], limit = 5, extra = 0 }) {
+function AvatarStack({ members = [], limit = 5, extra = 0, onOpenProfile, clubId = null }) {
   const visible = members.slice(0, limit);
   return (
     <div className="clubs-avatar-stack" aria-label={`${members.length + extra} miembros`}>
       {visible.map((member) => (
-        <AvatarImage
-          key={member.user_id || member.profile?.id}
-          profile={member.profile}
-        />
+        <ProfileLink key={member.user_id || member.profile?.id} profileId={member.user_id || member.profile?.id} username={displayName(member.profile)} onOpenProfile={onOpenProfile} clubId={clubId}>
+          <AvatarImage profile={member.profile} />
+        </ProfileLink>
       ))}
       {members.length + extra > limit && (
         <span>+{members.length + extra - limit}</span>
@@ -370,6 +370,7 @@ function ClubChatList({
   onSelect,
   onOpenPanel,
   onSelectBook,
+  onOpenProfile,
 }) {
   const [query, setQuery] = useState("");
   const selectedKey = selectedChannel === "general" ? "general" : `chapter:${selectedChapter}`;
@@ -396,6 +397,7 @@ function ClubChatList({
 
       return {
         key: `chapter:${chapterNumber}`,
+        lastPost: latestPost(chapterPosts),
         channel: "chapter",
         chapterNumber,
         title: `Capítulo ${chapterNumber}`,
@@ -412,6 +414,7 @@ function ClubChatList({
     return [
       {
         key: "general",
+        lastPost: generalLastPost,
         channel: "general",
         chapterNumber: null,
         title: "Chat general",
@@ -529,14 +532,11 @@ function ClubChatList({
         {filteredConversations.map((conversation) => {
           const active = conversation.key === selectedKey;
           return (
-            <button
-              type="button"
+            <div
               key={conversation.key}
               className={`club-chat-list-item${active ? " is-active" : ""}${conversation.locked ? " is-locked" : ""}`}
-              onClick={() => !conversation.locked && onSelect(conversation)}
-              aria-current={active ? "page" : undefined}
-              disabled={conversation.locked}
             >
+              <button type="button" className="club-chat-open-conversation" aria-label={`Abrir ${conversation.title}`} aria-current={active ? "page" : undefined} disabled={conversation.locked} onClick={() => onSelect(conversation)} />
               <ChatAvatar club={club} chapterNumber={conversation.chapterNumber} />
               <span className="club-chat-list-copy">
                 <span className="club-chat-list-title-row">
@@ -544,7 +544,7 @@ function ClubChatList({
                   {conversation.timestamp && <time dateTime={conversation.timestamp}>{chatTime(conversation.timestamp)}</time>}
                 </span>
                 <span className="club-chat-list-subtitle">{conversation.subtitle}</span>
-                <span className="club-chat-list-preview">{conversation.locked ? "▣ Disponible cuando avances en la lectura" : conversation.preview}</span>
+                <span className="club-chat-list-preview">{conversation.locked ? "▣ Disponible cuando avances en la lectura" : conversation.lastPost ? <><ProfileLink profileId={conversation.lastPost.user_id} username={displayName(conversation.lastPost.profile)} onOpenProfile={onOpenProfile} clubId={club.id}>{displayName(conversation.lastPost.profile)}</ProfileLink>{": "}{chatPreviewText(conversation.lastPost)}</> : conversation.preview}</span>
               </span>
               <span className="club-chat-list-meta">
                 {conversation.locked && <span className="club-chat-lock" aria-label="Conversación bloqueada">▣</span>}
@@ -554,7 +554,7 @@ function ClubChatList({
                   </span>
                 )}
               </span>
-            </button>
+            </div>
           );
         })}
         {filteredConversations.length === 0 && (
@@ -646,6 +646,7 @@ function ClubChatAboutContent({
   nextPlanSession = null,
   onOpenPanel,
   onSelectBook,
+  onOpenProfile,
 }) {
   const rules = (club.rules || []).map((rule) => String(rule || "").trim()).filter(Boolean);
   const nextEvent = club.reading_plan_enabled ? nextPlanSession : meeting?.starts_at;
@@ -702,7 +703,7 @@ function ClubChatAboutContent({
             <span className="clubs-kicker">La mesa lectora</span>
             <h3>Cómo funciona este club</h3>
           </div>
-          <AvatarStack members={members} />
+          <AvatarStack members={members} onOpenProfile={onOpenProfile} clubId={club.id} />
         </header>
         <p>{club.description || "Un espacio para compartir lecturas, avances y conversaciones sin perder el hilo."}</p>
         <div className="club-chat-about-reading-note">
@@ -1031,6 +1032,8 @@ function ClubPreview({ club, onEnter, onSelectBook, isBusy = false }) {
 
 function ClubPost({
   post,
+  clubId,
+  onOpenProfile,
   currentChapter,
   onReact,
   onReveal,
@@ -1065,10 +1068,14 @@ function ClubPost({
 
   return (
     <article className={`club-post${isReply ? " club-post-reply" : ""}${isMine ? " is-mine" : ""}`}>
-      <AvatarImage className="club-post-avatar" profile={profile} />
+      <ProfileLink profileId={post.user_id} username={displayName(profile)} clubId={clubId} onOpenProfile={onOpenProfile}>
+        <AvatarImage className="club-post-avatar" profile={profile} />
+      </ProfileLink>
       <div className="club-post-body">
         <header>
-          <strong>{displayName(profile)}</strong>
+          <ProfileLink profileId={post.user_id} username={displayName(profile)} clubId={clubId} onOpenProfile={onOpenProfile}>
+            <strong>{displayName(profile)}</strong>
+          </ProfileLink>
           <span>{relativeTime(post.created_at)}</span>
           {post.channel === "chapter" && <em>Cap. {post.chapter_number}</em>}
           {canModerate && (
@@ -1148,6 +1155,8 @@ function ClubPost({
               <ClubPost
                 key={reply.id}
                 post={reply}
+                clubId={clubId}
+                onOpenProfile={onOpenProfile}
                 currentChapter={currentChapter}
                 onReact={onReact}
                 onReveal={onReveal}
@@ -1169,6 +1178,7 @@ function ClubPost({
 
 function ClubComposer({
   clubId,
+  onOpenProfile,
   channel,
   chapterNumber,
   parentPostId = null,
@@ -1227,7 +1237,7 @@ function ClubComposer({
     >
       {replyTo && (
         <div className="club-reply-context">
-          <span>Respondiendo a <strong>{displayName(replyTo.profile)}</strong></span>
+          <span>Respondiendo a <ProfileLink profileId={replyTo.user_id} username={displayName(replyTo.profile)} clubId={clubId} onOpenProfile={onOpenProfile}><strong>{displayName(replyTo.profile)}</strong></ProfileLink></span>
           <button type="button" onClick={onCancelReply} aria-label="Cancelar respuesta">×</button>
         </div>
       )}
@@ -2117,7 +2127,7 @@ function FinishClubReadingPanel({ club, onClose, onFinished, mode = "finish" }) 
   );
 }
 
-function ClubShelfReadingDetail({ reading, onClose, onSelectBook }) {
+function ClubShelfReadingDetail({ reading, onClose, onSelectBook, onOpenProfile, clubId = null }) {
   const [expandedReviews, setExpandedReviews] = useState(() => new Set());
   if (!reading) return null;
   const participants = reading.reviews || [];
@@ -2165,10 +2175,10 @@ function ClubShelfReadingDetail({ reading, onClose, onSelectBook }) {
           <div className="club-shelf-participant-list">
             {participants.map((participant) => (
               <article key={`${reading.id}-${participant.profile_id}`}>
-                <AvatarImage profile={participant.profile} />
+                <ProfileLink profileId={participant.profile_id} username={displayName(participant.profile)} onOpenProfile={onOpenProfile} clubId={clubId}><AvatarImage profile={participant.profile} /></ProfileLink>
                 <div>
                   <header>
-                    <strong>{displayName(participant.profile)}</strong>
+                    <ProfileLink profileId={participant.profile_id} username={displayName(participant.profile)} onOpenProfile={onOpenProfile} clubId={clubId}><strong>{displayName(participant.profile)}</strong></ProfileLink>
                     {participant.score ? <ShelfStars value={participant.score} compact /> : <span className="club-shelf-unrated">Sin puntuación</span>}
                   </header>
                   {String(participant.review || "").trim() ? (() => {
@@ -2211,7 +2221,7 @@ function ClubShelfReadingDetail({ reading, onClose, onSelectBook }) {
   );
 }
 
-function ClubShelf({ club, membership, library = [], members = [], onReload, onSelectBook }) {
+function ClubShelf({ club, membership, library = [], members = [], onReload, onSelectBook, onOpenProfile }) {
   const [finishOpen, setFinishOpen] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [selectedReading, setSelectedReading] = useState(null);
@@ -2326,6 +2336,8 @@ function ClubShelf({ club, membership, library = [], members = [], onReload, onS
       {selectedReading && (
         <ClubShelfReadingDetail
           reading={selectedReading}
+          onOpenProfile={onOpenProfile}
+          clubId={club.id}
           onClose={() => setSelectedReading(null)}
           onSelectBook={onSelectBook}
         />
@@ -2514,6 +2526,7 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
             libraryCount={library.length}
             achievementCount={achievements.filter((item) => item.user_id === membership?.user_id).length}
             mobileOpen={mobileChatListOpen}
+            onOpenProfile={onOpenProfile}
             onCloseMobile={() => setMobileChatListOpen(false)}
             onSelect={selectChat}
             onOpenPanel={openConversationPanel}
@@ -2582,6 +2595,8 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
                     {showDay && <div className="club-chat-day-separator"><span>{chatDayLabel(post.created_at)}</span></div>}
                     <ClubPost
                       post={post}
+                      clubId={club.id}
+                      onOpenProfile={onOpenProfile}
                       currentChapter={accessibleChapter}
                       currentUserId={profile?.id}
                       isMine={String(post.user_id) === String(profile?.id)}
@@ -2604,6 +2619,7 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
             {chatChannel === "general" || selectedChapter <= accessibleChapter ? (
               <ClubComposer
                 clubId={club.id}
+                onOpenProfile={onOpenProfile}
                 channel={chatChannel === "general" ? "general" : "chapter"}
                 chapterNumber={chatChannel === "general" ? null : selectedChapter}
                 parentPostId={replyingTo?.id || null}
@@ -2626,6 +2642,7 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
         >
           <ClubChatAboutContent
             club={club}
+            onOpenProfile={onOpenProfile}
             membership={membership}
             members={members}
             chapters={chapters}
@@ -2672,6 +2689,7 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
         >
           <ClubShelf
             club={club}
+            onOpenProfile={onOpenProfile}
             membership={membership}
             library={library}
             members={members}

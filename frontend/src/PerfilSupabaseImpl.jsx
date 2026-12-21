@@ -15,6 +15,7 @@ import {
 } from "./lib/profileApi.js";
 import { getProfileConnections } from "./lib/friendsApi.js";
 import AuthorLink from "./AuthorLink.jsx";
+import ProfileLink from "./ProfileLink.js";
 import "./PerfilSupabase.css";
 
 const PROFILE_TABS = [
@@ -476,7 +477,7 @@ function CircleReader({ reader, onSelectBook, onSelectProfile }) {
     <article className="profile-circle-reader">
       <button type="button" className="profile-circle-avatar-button" onClick={() => onSelectProfile?.(reader.id)} aria-label={`Abrir el perfil de ${reader.username || "lector"}`}><img className="profile-circle-avatar" src={assetUrl(reader.avatar, "images/avatar/avatar1.png")} alt="" onError={(event) => { event.currentTarget.src = fallback; }} /></button>
       <div>
-        <strong>{reader.display_name || reader.username || "Lectora"}</strong>
+        <ProfileLink profileId={reader.id} username={reader.display_name || reader.username} onOpenProfile={onSelectProfile}><strong>{reader.display_name || reader.username || "Lectora"}</strong></ProfileLink>
         <p>
           {reader.current_book
             ? `Leyendo: ${reader.current_book.title}`

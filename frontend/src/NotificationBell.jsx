@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./NotificationBell.css";
+import ProfileLink from "./ProfileLink.js";
 import {
   getNotifications,
   markNotificationsRead,
@@ -80,7 +81,7 @@ function formatCount(value) {
   return count > 99 ? "99+" : String(count);
 }
 
-export default function NotificationBell({ userId, onOpenNotification, onOpen }) {
+export default function NotificationBell({ userId, onOpenNotification, onOpenProfile, onOpen }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [available, setAvailable] = useState(null);
@@ -262,14 +263,13 @@ export default function NotificationBell({ userId, onOpenNotification, onOpen })
             <ul className="notification-list" aria-label="Novedades recientes">
               {notifications.map((notification) => (
                 <li key={notification.id}>
-                  <button
-                    type="button"
+                  <div
                     className={`notification-item${notification.read_at ? "" : " is-unread"}`}
-                    onClick={() => openNotification(notification)}
                   >
-                    <span className={`notification-type-icon notification-type-icon--${notification.type}`} aria-label={notificationLabel(notification.type)}>
+                    <button type="button" className={`notification-type-icon notification-type-icon--${notification.type}`} aria-label={`Abrir ${notificationLabel(notification.type)}`} onClick={() => openNotification(notification)}>
                       <NotificationTypeIcon type={notification.type} />
-                    </span>
+                    </button>
+                    <ProfileLink profileId={notification.actor_id} username={notification.actor_name} onOpenProfile={(id) => { setOpen(false); onOpenProfile?.(id); }}>
                     <img
                       className="notification-actor-avatar"
                       src={notification.actor_avatar}
@@ -279,13 +279,17 @@ export default function NotificationBell({ userId, onOpenNotification, onOpen })
                         event.currentTarget.src = "/images/avatar/avatar1.png";
                       }}
                     />
+                    </ProfileLink>
                     <span className="notification-item-copy">
-                      <span><strong>{notification.actor_name}</strong> {notificationAction(notification.type)}</span>
+                      <ProfileLink profileId={notification.actor_id} username={notification.actor_name} onOpenProfile={(id) => { setOpen(false); onOpenProfile?.(id); }}><strong>{notification.actor_name}</strong></ProfileLink>
+                      <button type="button" className="notification-open-target" onClick={() => openNotification(notification)}>
+                      <span>{notificationAction(notification.type)}</span>
                       {notification.comment_preview && <small>«{notification.comment_preview}»</small>}
                       <time dateTime={notification.created_at || undefined}>{relativeTime(notification.created_at)}</time>
+                      </button>
                     </span>
                     {!notification.read_at && <span className="notification-unread-dot" aria-label="Sin leer" />}
-                  </button>
+                  </div>
                 </li>
               ))}
             </ul>

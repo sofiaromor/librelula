@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { publicUrl } from "./api.js";
+import ProfileLink from "./ProfileLink.js";
 import {
 followProfile,
 getFollowingProfiles,
@@ -31,7 +32,7 @@ async function fetchSocialData() {
 
   return { profile, following };
 }
-export default function AddFriends({ onOpenProfile }) {
+export default function AddFriends({ onOpenProfile, onSelectProfile }) {
 const [myProfile, setMyProfile] = useState(null);
 const [friends, setFriends] = useState([]);
 const [friendCode, setFriendCode] = useState("");
@@ -233,6 +234,7 @@ return (
             <section className="friends-results">
                 <h2>Resultado</h2>
                 <article className="friend-profile-card">
+                <ProfileLink profileId={result.id} username={profileName(result)} onOpenProfile={onSelectProfile} className="friend-profile-avatar-link">
                 <img
                     src={profileAvatar(result)}
                     alt={`Avatar de ${profileName(result)}`}
@@ -240,10 +242,11 @@ return (
                     event.currentTarget.src = publicUrl("images/avatar/avatar1.png");
                     }}
                 />
+                </ProfileLink>
 
                 <div>
                     <span>{result.friend_code}</span>
-                    <h3>{profileName(result)}</h3>
+                    <h3><ProfileLink profileId={result.id} username={profileName(result)} onOpenProfile={onSelectProfile}>{profileName(result)}</ProfileLink></h3>
                     <p>{result.bio || "Esta lectora todavía no ha escrito su bio."}</p>
                 </div>
 
@@ -282,6 +285,7 @@ return (
                 <div className="friends-list">
                 {friends.map((friend) => (
                     <article className="friend-profile-card" key={friend.id}>
+                    <ProfileLink profileId={friend.id} username={profileName(friend)} onOpenProfile={onSelectProfile} className="friend-profile-avatar-link">
                     <img
                         src={profileAvatar(friend)}
                         alt={`Avatar de ${profileName(friend)}`}
@@ -289,10 +293,11 @@ return (
                         event.currentTarget.src = publicUrl("images/avatar/avatar1.png");
                         }}
                     />
+                    </ProfileLink>
 
                     <div>
                         <span>{friend.friend_code}</span>
-                        <h3>{profileName(friend)}</h3>
+                        <h3><ProfileLink profileId={friend.id} username={profileName(friend)} onOpenProfile={onSelectProfile}>{profileName(friend)}</ProfileLink></h3>
                         <p>{friend.bio || "Sin bio todavía."}</p>
                     </div>
 

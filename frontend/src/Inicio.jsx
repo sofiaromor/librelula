@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./Inicio.css";
+import ProfileLink from "./ProfileLink.js";
 import { getProfileOverview } from "./lib/profileApi.js";
 import { saveCatalogUserBookProgress } from "./lib/catalogApi.js";
 import {
@@ -1275,11 +1276,11 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
 
                   return (
                     <article className="home-feed-item" key={item.key}>
-                      <img className="home-feed-avatar" src={item.profile.avatar} alt="" />
+                      <ProfileLink profileId={item.profile.id} username={item.profile.username} onOpenProfile={onSelectProfile} className="home-profile-avatar-link"><img className="home-feed-avatar" src={item.profile.avatar} alt="" /></ProfileLink>
                       <div className="home-feed-content">
                         <header>
                           <div>
-                            <strong>{item.profile.username}</strong>
+                            <ProfileLink profileId={item.profile.id} username={item.profile.username} onOpenProfile={onSelectProfile}><strong>{item.profile.username}</strong></ProfileLink>
                             <span>{feedTime(item.created_at)}</span>
                           </div>
                           <span className={item.spoiler ? "is-spoiler" : "is-safe"}>
@@ -1378,8 +1379,8 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
                           <div className="home-comments-preview">
                             {item.comments.map((comment) => (
                               <article key={comment.id}>
-                                <img src={comment.profile.avatar} alt="" />
-                                <div><p><strong>{comment.profile.username}</strong> {comment.body}</p><time>{feedTime(comment.created_at)}</time></div>
+                                <ProfileLink profileId={comment.profile.id} username={comment.profile.username} onOpenProfile={onSelectProfile} className="home-profile-avatar-link"><img src={comment.profile.avatar} alt="" /></ProfileLink>
+                                <div><p><ProfileLink profileId={comment.profile.id} username={comment.profile.username} onOpenProfile={onSelectProfile}><strong>{comment.profile.username}</strong></ProfileLink> {comment.body}</p><time>{feedTime(comment.created_at)}</time></div>
                               </article>
                             ))}
                           </div>
@@ -1554,7 +1555,7 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
               <div className="home-friends-list">
                 {friendsReading.map((item) => (
                   <article key={`${item.profile.id}-${item.book.id}`}>
-                    <button type="button" className="home-friend-avatar-button" onClick={() => onSelectProfile?.(item.profile.id)} aria-label={`Abrir el perfil de ${item.profile.username}`}><img className="home-friend-avatar" src={item.profile.avatar} alt="" /></button>
+                    <ProfileLink profileId={item.profile.id} username={item.profile.username} onOpenProfile={onSelectProfile} className="home-friend-avatar-button"><img className="home-friend-avatar" src={item.profile.avatar} alt="" /></ProfileLink>
                     <button
                       type="button"
                       className="home-friend-cover home-book-cover-link"
@@ -1564,7 +1565,7 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
                       <img src={item.book.cover || "/images/fondo.png"} alt="" />
                     </button>
                     <div>
-                      <strong>{item.profile.username}</strong>
+                      <ProfileLink profileId={item.profile.id} username={item.profile.username} onOpenProfile={onSelectProfile}><strong>{item.profile.username}</strong></ProfileLink>
                       <span>{item.book.title}</span>
                       <div className="home-friend-progress"><span style={{ width: `${item.progress}%` }} /></div>
                       <small>{item.progress}% leído</small>
