@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  deleteRustBookReview, fetchRustBookReviews, fetchRustMyLibrary, removeRustBook,
+  deleteRustBookReview, fetchRustBookReviews, fetchRustClubsHub, fetchRustMyLibrary, removeRustBook,
   saveRustBookProgress, saveRustBookReview, saveRustBookScore, saveRustBookStatus,
 } from "../src/lib/rustSessionApi.js";
 
@@ -110,4 +110,17 @@ test("visitors read reviews without a token; saving returns refreshed reviews", 
     "PUT /api/me/reviews/b", "GET /api/books/b/reviews",
     "DELETE /api/me/reviews/b?target=rating", "GET /api/books/b/reviews",
   ]);
+});
+
+test("clubs hub keeps the original keys and rejects malformed data", async () => {
+  const calls = [];
+  const fetchImpl = fakeFetch({
+    "GET /api/me/clubs": [200, { ok: true, profile: { id: "u" }, myClubs: [{ id: 1 }], discoverClubs: [] }],
+  }, calls);
+  const hub = await fetchRustClubsHub({ getToken: async () => TOKEN, fetchImpl });
+  assert.deepEqual(hub, { profile: { id: "u" }, myClubs: [{ id: 1 }], discoverClubs: [] });
+  assert.equal(calls[0].headers.Authorization, `Bearer ${TOKEN}`);
+  const bad = fakeFetch({ "GET /api/me/clubs": [200, { ok: true, myClubs: {} }] });
+  await assert.rejects(() => fetchRustClubsHub({ getToken: async () => TOKEN, fetchImpl: bad }), /No se pudieron cargar los clubes/);
+  await assert.rejects(() => fetchRustClubsHub({ getToken: async () => null, fetchImpl: bad }), (error) => error.status === 401);
 });

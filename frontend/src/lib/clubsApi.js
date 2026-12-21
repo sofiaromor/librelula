@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { fetchRustClubsHub } from "./rustSessionApi.js";
 
 const PROFILE_FIELDS = "id, legacy_id, username, display_name, avatar";
 const BOOK_FIELDS = "id, title, author, cover, pages, genre, year, saga_name, saga_number";
@@ -264,6 +265,8 @@ function decorateClubs(clubs, memberships, books, memberCounts, profile) {
 }
 
 export async function getClubsHub() {
+  // Opt-in: la misma pantalla a través de la API Rust con la sesión actual.
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return fetchRustClubsHub();
   const profile = await currentProfile();
 
   const [{ data: memberships, error: membershipsError }, { data: publicClubs, error: publicError }] =

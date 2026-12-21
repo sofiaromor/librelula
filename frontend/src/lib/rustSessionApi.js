@@ -111,6 +111,16 @@ export async function saveRustBookReview(bookId, body, options = {}) {
   return { ...(await fetchRustBookReviews(bookId, options)), message: saved.message };
 }
 
+// «Mis clubes»: mismas claves que getClubsHub (profile, myClubs, discoverClubs).
+export async function fetchRustClubsHub(options = {}) {
+  const fallback = "No se pudieron cargar los clubes.";
+  const data = await call("/api/me/clubs", { ...options, fallback });
+  if (data?.ok !== true || !Array.isArray(data.myClubs) || !Array.isArray(data.discoverClubs)) {
+    throw failure(fallback, 502);
+  }
+  return { profile: data.profile ?? null, myClubs: data.myClubs, discoverClubs: data.discoverClubs };
+}
+
 export async function deleteRustBookReview(bookId, target = "all", options = {}) {
   const fallback = "No se pudo borrar tu opinión.";
   const query = new URLSearchParams({ target: String(target || "all") });
