@@ -1,9 +1,8 @@
 //! Ficha de un club (`getClubDetail` de `frontend/src/lib/clubsApi.js`).
 //!
-//! Todo va con el token de la sesión. Además, aplica en el servidor el bloqueo
-//! de spoilers por capítulo que la web solo aplica en la interfaz: la política
-//! RLS de `reading_club_posts` deja leer a cualquier socia todos los mensajes,
-//! así que la web descargaba también los de capítulos futuros. Aquí, para quien
+//! Todo va con el token de la sesión. La política RLS de `reading_club_posts`
+//! (`supabase/reading-clubs-v3.sql`) ya oculta los capítulos que la socia aún
+//! no puede leer; como segunda capa, por si esa política cambiara, para quien
 //! no modera, los mensajes de capítulos posteriores a
 //! `min(capítulo propio, capítulo abierto)` (la regla de
 //! `reading_club_can_access_chapter`) llegan sin texto, cita, imagen ni
