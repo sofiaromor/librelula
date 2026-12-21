@@ -83,3 +83,15 @@ Respaldo de código/historial y archivos Rust sin commit verificado en `C:/Users
 Primer servicio funcional migrado a Rust: `GET /api/catalog/filters`, con activación solo en el build local mediante `VITE_RUST_CATALOG_FILTERS=true`. La respuesta se comparó exactamente con la RPC original de Supabase: 39 años y 13 géneros. El único archivo original modificado es `frontend/src/lib/catalogApi.js`, con una bifurcación opt-in; se añadieron un adaptador y sus pruebas. JSX, CSS, catálogo compilado original, imágenes, PHP y SQL no se modificaron. Pasan 102 pruebas frontend, 12 pruebas Rust, Clippy, formato y ESLint de los archivos frontend tocados. El servidor local se reinició y se comprobó que la sesión y el catálogo siguen disponibles.
 
 Detalles y reproducción en `rust/README.md`. La migración funcional completa a Rust, QA privado/exhaustivo y despliegue del backend Rust continúan pendientes. Después se publicó la función de enlaces a perfiles en la web original `https://librelula.vercel.app`, con autorización explícita de producción: despliegue `dpl_8kkfEr1ytAmEpUPHwBMDkZnDsvtM`, Ready, 68/68 assets verificados y redirects legados conservados. Véase `docs/PROFILE_LINKS_RELEASE.md`. No se editaron libros ni se cambiaron planes. No se hicieron commits ni pushes: evitar que un futuro despliegue Git sobrescriba el cambio sin sincronizar antes el código por un flujo autorizado.
+
+## Clubes de lectura (paso 5, iniciado)
+
+Inventario de la versión original: `frontend/src/ClubesLectura.jsx` (≈3.200 líneas), `frontend/src/lib/clubsApi.js` y los scripts SQL `supabase/reading-clubs*.sql`. Incluye 10 tablas con RLS, capítulos con desbloqueo según el progreso (spoilers), citas y asistencia, publicaciones con reacciones y moderación, marcapáginas o logros, invitaciones por código, estantería del club y avisos de no leídos.
+
+Primer servicio migrado: `GET /api/clubs/public` (`rust/src/clubs.rs`). Es la parte de clubes que no necesita sesión: replica la pestaña «Descubrir» (clubes públicos, los 18 más recientes, con su libro actual), usando la clave publicable y respetando RLS.
+- No devuelve `invite_code` ni `owner_id`, y descarta cualquier club no público aunque RLS fallara.
+- No devuelve el recuento de miembros ni las próximas citas recalculadas, porque esas RPC están reservadas a usuarios autenticados. Llegarán con el paso 4.
+- `banner_url` e `icon_url` se devuelven tal como están guardados; la resolución de medios de Storage queda pendiente.
+- Aún no está conectado al frontend: no hay interruptor `VITE_*` para clubes hasta comprobar la paridad con datos reales en Preview.
+
+Todo lo demás de clubes (unirse, progreso, debate, citas, moderación) depende de la autenticación del paso 4 y no se debe migrar antes.
