@@ -2,6 +2,7 @@ import { supabase } from "./supabase.js";
 import { invalidateHomeReadingSnapshot } from "./profileApi.js";
 import { getSagaSearchCandidates } from "./sagaIdentity.js";
 import { fetchRustCatalogBooks, fetchRustCatalogFilterOptions } from "./rustCatalogApi.js";
+import { removeRustBook, saveRustBookProgress, saveRustBookStatus } from "./rustSessionApi.js";
 
 const VALID_READING_STATUSES = [
   "planned",
@@ -737,6 +738,13 @@ export async function saveCatalogUserBookStatus({ book_id: bookId, status }) {
     throw apiError("El estado seleccionado no es válido.", 400);
   }
 
+  // Opt-in: mismo guardado a través de la API Rust con la sesión actual.
+  if (import.meta.env.VITE_RUST_LIBRARY === "true") {
+    const result = await saveRustBookStatus(cleanBookId, cleanStatus);
+    invalidateHomeReadingSnapshot();
+    return result;
+  }
+
   const { data: bookExists, error: bookError } = await supabase
     .from("books")
     .select("id")
@@ -873,6 +881,20 @@ export async function saveCatalogUserBookProgress({
     throw apiError("Falta el libro.", 400);
   }
 
+  // Opt-in: Rust aplica los mismos cálculos de progreso y metadatos.
+  if (import.meta.env.VITE_RUST_LIBRARY === "true") {
+    const result = await saveRustBookProgress(cleanBookId, {
+      progress: cleanProgress,
+      progress_mode: cleanMode,
+      total_minutes: cleanTotalMinutes,
+      minutes_read: cleanMinutesRead,
+      total_chapters: cleanTotalChapters,
+      current_chapter: cleanCurrentChapter,
+    });
+    invalidateHomeReadingSnapshot();
+    return result;
+  }
+
   const { data: existing, error: existingError } = await supabase
     .from("user_books")
     .select(`
@@ -979,6 +1001,12 @@ export async function removeCatalogUserBook({ book_id: bookId }) {
   const cleanBookId = String(bookId || "").trim();
   if (!legacyUserId) throw apiError("Inicia sesión para gestionar tu biblioteca.", 401);
   if (!cleanBookId) throw apiError("Falta el libro.", 400);
+
+  if (import.meta.env.VITE_RUST_LIBRARY === "true") {
+    const result = await removeRustBook(cleanBookId);
+    invalidateHomeReadingSnapshot();
+    return result;
+  }
 
   const { error } = await supabase
     .from("user_books")

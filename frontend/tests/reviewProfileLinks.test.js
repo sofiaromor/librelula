@@ -59,8 +59,9 @@ function reviewApi({ profiles = [{ legacy_id: 7, id: profileId }], profileError 
       };
     },
   };
-  const source = apiSource.replace(/^import .*supabase.*;\s*/m, "").replaceAll("export async function", "async function");
-  const api = new Function("supabase", `${source}\nreturn { getBookReviews };`)(supabase);
+  // Sin módulos: se quitan los imports y el interruptor Rust queda apagado.
+  const source = apiSource.replace(/^import .*;\s*/gm, "").replaceAll("export async function", "async function");
+  const api = new Function("supabase", "rustReviewsEnabled", `${source}\nreturn { getBookReviews };`)(supabase, () => false);
   return { ...api, queries };
 }
 

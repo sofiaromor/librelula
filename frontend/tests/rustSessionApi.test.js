@@ -1,0 +1,113 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  deleteRustBookReview, fetchRustBookReviews, fetchRustMyLibrary, removeRustBook,
+  saveRustBookProgress, saveRustBookReview, saveRustBookScore, saveRustBookStatus,
+} from "../src/lib/rustSessionApi.js";
+
+const TOKEN = "aaa.bbb.ccc";
+const reviews = {
+  authenticated: true, summary: { total_ratings: 0 }, reviews: [], my_review: null,
+  insights: { vibes: [] }, suggestions: {}, options: { vibes: [] },
+};
+
+function fakeFetch(routes, calls = []) {
+  return async (url, options) => {
+    calls.push({ url, ...options });
+    const key = `${options.method} ${url}`;
+    const [status, body] = routes[key] ?? [404, { error: "no route" }];
+    return new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
+  };
+}
+
+test("library reads send the session token and keep the original row shape", async () => {
+  const calls = [];
+  const fetchImpl = fakeFetch({
+    "GET /api/me/library": [200, { ok: true, profile: { legacy_id: 1 }, items: [{ book_id: "b", book: { title: "T" } }], counts: { all: 1 } }],
+  }, calls);
+  const result = await fetchRustMyLibrary({ getToken: async () => TOKEN, fetchImpl });
+  assert.equal(calls[0].headers.Authorization, `Bearer ${TOKEN}`);
+  assert.equal(calls[0].credentials, "same-origin");
+  assert.deepEqual(result.items[0].books, { title: "T" });
+  assert.deepEqual(result.items[0].book, { title: "T" });
+});
+
+test("writes need a session and never call Rust without one", async () => {
+  const calls = [];
+  const fetchImpl = fakeFetch({}, calls);
+  const options = { getToken: async () => null, fetchImpl };
+  for (const write of [
+    () => saveRustBookStatus("b", "reading", options),
+    () => saveRustBookProgress("b", { progress: 10 }, options),
+    () => saveRustBookScore("b", 4, options),
+    () => removeRustBook("b", options),
+    () => saveRustBookReview("b", { score: 4 }, options),
+    () => deleteRustBookReview("b", "all", options),
+  ]) {
+    await assert.rejects(write, (error) => error.status === 401);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("writes use the expected method, encoded path and body", async () => {
+  const calls = [];
+  const item = { ok: true, item: { book_id: "a/b", status: "completed" } };
+  const fetchImpl = fakeFetch({
+    "PUT /api/me/library/a%2Fb/status": [200, item],
+    "PUT /api/me/library/a%2Fb/progress": [200, item],
+    "PUT /api/me/library/a%2Fb/score": [200, item],
+    "DELETE /api/me/library/a%2Fb": [200, { ok: true, book_id: "a/b" }],
+  }, calls);
+  const options = { getToken: async () => TOKEN, fetchImpl };
+  assert.deepEqual(await saveRustBookStatus("a/b", "completed", options), item);
+  await saveRustBookProgress("a/b", { progress: 50, progress_mode: "percentage" }, options);
+  await saveRustBookScore("a/b", 4, options);
+  assert.deepEqual(await removeRustBook("a/b", options), { ok: true, book_id: "a/b" });
+  assert.deepEqual(calls.map((c) => JSON.parse(c.body ?? "null")), [
+    { status: "completed" }, { progress: 50, progress_mode: "percentage" }, { score: 4 }, null,
+  ]);
+  assert.ok(calls.slice(0, 3).every((c) => c.headers["Content-Type"] === "application/json"));
+});
+
+test("Rust error messages and status codes reach the interface", async () => {
+  const fetchImpl = fakeFetch({
+    "PUT /api/me/reviews/b": [403, { error: "Podrás escribir una reseña cuando termines el libro." }],
+    "PUT /api/me/library/b/score": [502, "upstream stack trace"],
+  });
+  const options = { getToken: async () => TOKEN, fetchImpl };
+  await assert.rejects(() => saveRustBookReview("b", { score: 4, review: "x" }, options),
+    (error) => error.status === 403 && error.message === "Podrás escribir una reseña cuando termines el libro.");
+  await assert.rejects(() => saveRustBookScore("b", 4, options),
+    (error) => error.message === "No se pudo guardar la puntuación." && !error.message.includes("stack"));
+});
+
+test("malformed responses are errors, never empty data", async () => {
+  const options = (body) => ({ getToken: async () => TOKEN, fetchImpl: fakeFetch({
+    "GET /api/me/library": [200, body], "GET /api/books/b/reviews": [200, body],
+  }) });
+  await assert.rejects(() => fetchRustMyLibrary(options({ ok: true, items: "x", counts: {} })), /No se pudo cargar tu biblioteca/);
+  await assert.rejects(() => fetchRustBookReviews("b", options({ reviews: [] })), /No se pudieron cargar las reseñas/);
+});
+
+test("visitors read reviews without a token; saving returns refreshed reviews", async () => {
+  const calls = [];
+  const fetchImpl = fakeFetch({
+    "GET /api/books/b/reviews": [200, reviews],
+    "PUT /api/me/reviews/b": [200, { ok: true, book_id: "b", message: "Tu reseña se ha guardado correctamente." }],
+    "DELETE /api/me/reviews/b?target=rating": [200, { ok: true, book_id: "b", message: "Tu puntuación se ha borrado." }],
+  }, calls);
+  await fetchRustBookReviews("b", { getToken: async () => null, fetchImpl });
+  assert.equal(calls[0].headers.Authorization, undefined);
+
+  const options = { getToken: async () => TOKEN, fetchImpl };
+  const saved = await saveRustBookReview("b", { score: 5, review: "Bien" }, options);
+  assert.equal(saved.message, "Tu reseña se ha guardado correctamente.");
+  assert.equal(saved.authenticated, true);
+  const deleted = await deleteRustBookReview("b", "rating", options);
+  assert.equal(deleted.message, "Tu puntuación se ha borrado.");
+  assert.deepEqual(calls.map((c) => `${c.method} ${c.url}`), [
+    "GET /api/books/b/reviews",
+    "PUT /api/me/reviews/b", "GET /api/books/b/reviews",
+    "DELETE /api/me/reviews/b?target=rating", "GET /api/books/b/reviews",
+  ]);
+});

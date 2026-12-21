@@ -106,4 +106,10 @@ Detalles y reproducción en `rust/README.md`. La migración funcional completa a
   - La sesión es opcional: sin `Authorization` consulta como visitante y no envía ningún token. Con él, reenvía el de la sesión. RLS decide qué filas se ven.
   - Un `Authorization` mal formado devuelve 401 en vez de tratarse como visitante.
   - Las sugerencias por sinopsis siguen los valores fijos de `main`; las de #56 aún no están fusionadas.
-- Aún no está conectado al frontend ni probado contra Supabase real. Pendiente: la comprobación en Preview con una cuenta de prueba.
+- **Conexión con el frontend, apagada por defecto** (`frontend/src/lib/rustSessionApi.js`):
+  - `VITE_RUST_LIBRARY=true` lleva a Rust `getMyLibrary` (solo el perfil y las filas base; lomos y ediciones visuales siguen igual), `saveCatalogUserBookStatus`, `saveCatalogUserBookProgress`, `removeCatalogUserBook` y `updateLibraryScore`.
+  - `VITE_RUST_REVIEWS=true` lleva a Rust `getBookReviews`, `saveBookReview` y `deleteBookReview`. Tras guardar o borrar, vuelve a leer las reseñas, como la web.
+  - Sin estas variables, el build conserva sus consultas originales a Supabase.
+  - El adaptador envía el token de la sesión actual al mismo origen. Las escrituras sin sesión no llegan a Rust, y los errores muestran el mensaje de Rust, nunca datos vacíos.
+  - Con `VITE_RUST_LIBRARY`, puntuar un libro que no está en la biblioteca da error; la web original no avisaba.
+- No probado contra Supabase real. Pendiente: activar los interruptores en una Preview y recorrerla con una cuenta de prueba.
