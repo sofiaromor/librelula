@@ -25,6 +25,7 @@ class PackagingTests(unittest.TestCase):
                 "rust/src/reviews.rs": "// test reviews\n",
                 "rust/src/review_read.rs": "// test review read\n",
                 "rust/src/clubs.rs": "// test clubs\n",
+                "rust/src/clubs_hub.rs": "// test clubs hub\n",
                 "rust/src/ui.rs": "// test ui\n",
                 "rust/static/app.css": "/* test */\n",
                 "images/icon.png": "test image bytes",
@@ -67,6 +68,7 @@ class PackagingTests(unittest.TestCase):
                 "/api/me/reviews/:book_id": "/api/catalog",
                 "/api/books/:book_id/reviews": "/api/catalog",
                 "/api/clubs/public": "/api/catalog",
+                "/api/me/clubs": "/api/catalog",
                 "/health": "/api/catalog",
                 "/librelula/images/covers/:path*": "/images/covers/:path*",
             })

@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 mod clubs;
+mod clubs_hub;
 mod library_writes;
 mod original_catalog;
 mod review_read;
@@ -153,6 +154,7 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
             put(library_writes::save_score),
         )
         .route("/api/clubs/public", get(clubs::public_clubs))
+        .route("/api/me/clubs", get(clubs_hub::clubs_hub))
         .route(
             "/health",
             get(|| async { Json(json!({"status": "ok", "service": "librelula-rust"})) }),

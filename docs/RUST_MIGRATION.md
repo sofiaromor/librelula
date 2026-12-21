@@ -124,4 +124,12 @@ Primer servicio migrado: `GET /api/clubs/public` (`rust/src/clubs.rs`). Es la pa
 - `banner_url` e `icon_url` se devuelven tal como están guardados; la resolución de medios de Storage queda pendiente.
 - Aún no está conectado al frontend: no hay interruptor `VITE_*` para clubes hasta comprobar la paridad con datos reales en Preview.
 
-Todo lo demás de clubes (unirse, progreso, debate, citas, moderación) depende de la autenticación del paso 4 y no se debe migrar antes.
+Segundo servicio, ya con la sesión del paso 4: `GET /api/me/clubs` (`rust/src/clubs_hub.rs`) replica `getClubsHub`, la pantalla «Mis clubes».
+- Devuelve el perfil completado con `legacy_users`, tus clubes y los de «Descubrir», con libro actual, membresía, recuento de socios, propiedad y próxima cita recalculada.
+- Firma los banners e iconos de `club-media` en Storage durante una hora; si no se puede, usa la URL pública, como la web.
+- Todo va con el token de la sesión. Los clubes privados nunca aparecen en «Descubrir», ni siquiera si RLS fallara.
+- Diferencia con la web: los clubes de «Descubrir» no incluyen `invite_code`, que la interfaz solo usa dentro de un club propio.
+- Si no se puede recalcular la próxima cita, se usa la guardada. Un fallo en el recuento de socios es un error, nunca ceros.
+- Se activa en el frontend con `VITE_RUST_CLUBS=true`, apagado por defecto.
+
+Pendiente en clubes: la ficha del club (`getClubDetail`, con capítulos y bloqueo de spoilers), unirse y salir, progreso, publicaciones, citas y moderación.
