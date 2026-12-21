@@ -8,6 +8,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+mod clubs;
 mod library_writes;
 mod original_catalog;
 mod review_read;
@@ -151,6 +152,7 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
             "/api/me/library/{book_id}/score",
             put(library_writes::save_score),
         )
+        .route("/api/clubs/public", get(clubs::public_clubs))
         .route(
             "/health",
             get(|| async { Json(json!({"status": "ok", "service": "librelula-rust"})) }),
