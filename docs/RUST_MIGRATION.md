@@ -102,4 +102,8 @@ Detalles y reproducción en `rust/README.md`. La migración funcional completa a
   - `PUT /api/me/reviews/{book_id}`: puntuación entera de 1 a 5 o vacía. Si no es `rating_only`, exige la lectura terminada (403 si no) y guarda reseña, sensaciones (claves conocidas, sin repetir, máximo 5) y atmósfera (cada eje de 0 a 100, 50 por defecto).
   - `DELETE /api/me/reviews/{book_id}?target=rating|review|all`: borra solo la parte indicada.
   - Diferencias con la web: devuelve `{ok, book_id, message}` en vez de recargar todas las reseñas del libro, y un eje de atmósfera no numérico cuenta como 50 en vez de enviarse vacío. La lectura agregada de reseñas (`getBookReviews`) queda pendiente.
-- Aún no está conectado al frontend ni probado contra Supabase real. Pendiente: la lectura de reseñas y la comprobación en Preview con una cuenta de prueba.
+- Lectura de reseñas en `rust/src/review_read.rs`: `GET /api/books/{book_id}/reviews` replica `getBookReviews` con el mismo resumen, la misma distribución y el mismo orden (la propia primero, luego por fecha y por id; como mucho 100). Devuelve también la reseña propia, las sensaciones y la atmósfera de la comunidad y las opciones del formulario.
+  - La sesión es opcional: sin `Authorization` consulta como visitante y no envía ningún token. Con él, reenvía el de la sesión. RLS decide qué filas se ven.
+  - Un `Authorization` mal formado devuelve 401 en vez de tratarse como visitante.
+  - Las sugerencias por sinopsis siguen los valores fijos de `main`; las de #56 aún no están fusionadas.
+- Aún no está conectado al frontend ni probado contra Supabase real. Pendiente: la comprobación en Preview con una cuenta de prueba.

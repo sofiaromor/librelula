@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 mod library_writes;
 mod original_catalog;
+mod review_read;
 mod reviews;
 mod session;
 mod ui;
@@ -128,6 +129,10 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
         .route("/api/catalog/books", get(original_catalog::books))
         .route("/api/catalog/filters", get(catalog_filters))
         .route("/api/me", get(session::me))
+        .route(
+            "/api/books/{book_id}/reviews",
+            get(review_read::book_reviews),
+        )
         .route("/api/me/library", get(session::my_library))
         .route("/api/me/library/{book_id}", delete(reviews::remove_book))
         .route(
