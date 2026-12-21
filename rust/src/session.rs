@@ -83,6 +83,26 @@ fn safe_uuid(id: &str) -> bool {
         })
 }
 
+/// `GET` como visitante (sin token) o en nombre de la sesión (con token).
+pub(crate) async fn get_json_as<T: for<'de> Deserialize<'de>>(
+    catalog: &CatalogClient,
+    token: Option<&str>,
+    path: &str,
+    query: &[(&str, String)],
+) -> Result<T, Failure> {
+    match token {
+        Some(token) => get_json(catalog, token, path, query).await,
+        None => {
+            let request = catalog
+                .client
+                .get(format!("{}{path}", catalog.rest_base))
+                .header("apikey", &catalog.publishable_key)
+                .query(query);
+            read_response(request).await
+        }
+    }
+}
+
 pub(crate) async fn get_json<T: for<'de> Deserialize<'de>>(
     catalog: &CatalogClient,
     token: &str,
