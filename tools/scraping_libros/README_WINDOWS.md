@@ -43,7 +43,7 @@ saltarse esa limitación.
 ```powershell
 python .\scripts\preparar_importacion.py `
     .\salidas\libros.json `
-    .\salidas\librelula_import.json
+    .\salidas\librelula_import.json --verificar-portadas
 ```
 
 El segundo archivo:
@@ -53,7 +53,17 @@ El segundo archivo:
 - conserva edición y URL de procedencia;
 - detecta duplicados internos;
 - marca errores y avisos;
-- mantiene las sinopsis como contenido pendiente de revisión.
+- valida resolución y proporción de las imágenes y calcula el fondo desde sus píxeles;
+- bloquea cubiertas que no se pueden validar, sinopsis insuficientes y sagas contradictorias.
+
+La validación de imagen no demuestra que sea la cubierta correcta: coteja título,
+ISBN y frontal con la editorial. Para corregir datos, añade `--revisiones revisiones.json`.
+El JSON usa el ISBN como clave y requiere `source` (URL HTTPS de evidencia). Admite
+`author`, `edition`, `synopsis`, `cover`, `saga_name` y `saga_number`. Usa `null`
+para un universo compartido sin número de tomo. La edición y la encuadernación
+son campos distintos. No cargues un lote sin comparar sus ISBN y obras con el
+catálogo existente. Las sugerencias de lectura se calculan en la web a partir
+de la sinopsis guardada; no se importan como metadatos editoriales.
 
 ## 5. Salir del entorno
 
@@ -61,6 +71,5 @@ El segundo archivo:
 deactivate
 ```
 
-El siguiente componente del proyecto será el importador de administración de
-Librélula. Permitirá seleccionar registros del JSON, revisar cada ficha y
-añadirlos usando la API actual del catálogo.
+En el importador de administración de Librélula, compara el JSON con el catálogo
+antes de seleccionar y confirmar las altas. Preparar o comparar no publica fichas.
