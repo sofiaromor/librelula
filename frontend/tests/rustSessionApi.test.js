@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  createRustClubPost, joinRustClub, joinRustClubByCode, leaveRustClub, markRustClubRead, moderateRustClubPost,
+  saveRustClubProgress, toggleRustClubReaction,
   deleteRustBookReview, fetchRustBookReviews, fetchRustClubDetail, fetchRustClubsHub, fetchRustMyLibrary, removeRustBook,
   saveRustBookProgress, saveRustBookReview, saveRustBookScore, saveRustBookStatus,
 } from "../src/lib/rustSessionApi.js";
@@ -136,4 +138,40 @@ test("club detail drops the ok flag and validates the id and shape", async () =>
   const bad = fakeFetch({ "GET /api/me/clubs/5": [200, { ok: true, club: null }] });
   await assert.rejects(() => fetchRustClubDetail(5, { getToken: async () => TOKEN, fetchImpl: bad }), /No se pudo abrir el club/);
   assert.equal(calls.length, 1);
+});
+
+test("club actions use the expected routes and keep the original results", async () => {
+  const calls = [];
+  const ok = [200, { ok: true }];
+  const fetchImpl = fakeFetch({
+    "PUT /api/me/clubs/7/membership": ok,
+    "DELETE /api/me/clubs/7/membership": ok,
+    "POST /api/me/clubs/join": [200, { ok: true, club_id: 7 }],
+    "PUT /api/me/clubs/7/progress": ok,
+    "PUT /api/me/clubs/7/read": ok,
+    "POST /api/me/clubs/7/posts": [200, { ok: true, id: 88 }],
+    "POST /api/me/club-posts/9/reaction": [200, { ok: true, active: false }],
+    "PUT /api/me/club-posts/9/moderation": ok,
+  }, calls);
+  const options = { getToken: async () => TOKEN, fetchImpl };
+  assert.equal(await joinRustClub("7", " AB ", options), true);
+  assert.equal(await leaveRustClub(7, options), true);
+  assert.equal(await joinRustClubByCode("AB", options), 7);
+  assert.equal(await saveRustClubProgress(7, { currentChapter: 2, currentPage: 40, progress: 10 }, options), true);
+  assert.equal(await markRustClubRead(7, options), true);
+  assert.deepEqual(await createRustClubPost(7, { channel: "general", content: "Hola", parentPostId: "5" }, options), { id: 88 });
+  assert.equal(await toggleRustClubReaction(9, "leaf", options), false);
+  assert.equal(await moderateRustClubPost(9, "safe", options), true);
+  assert.deepEqual(JSON.parse(calls[0].body), { invite_code: "AB" });
+  assert.deepEqual(JSON.parse(calls[3].body), { current_chapter: 2, current_page: 40, progress: 10 });
+  assert.equal(JSON.parse(calls[5].body).parent_post_id, 5);
+});
+
+test("club actions reject bad ids before calling Rust and show its messages", async () => {
+  const calls = [];
+  const fetchImpl = fakeFetch({ "PUT /api/me/clubs/7/membership": [400, { error: "El código de invitación no es válido." }] }, calls);
+  const options = { getToken: async () => TOKEN, fetchImpl };
+  await assert.rejects(leaveRustClub("7/otro", options), (error) => error.status === 400);
+  assert.equal(calls.length, 0);
+  await assert.rejects(joinRustClub(7, "x", options), /código de invitación/);
 });

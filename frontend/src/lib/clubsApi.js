@@ -1,5 +1,8 @@
 import { supabase } from "./supabase.js";
-import { fetchRustClubDetail, fetchRustClubsHub } from "./rustSessionApi.js";
+import {
+  createRustClubPost, fetchRustClubDetail, fetchRustClubsHub, joinRustClub, joinRustClubByCode, leaveRustClub,
+  markRustClubRead, moderateRustClubPost, saveRustClubProgress, toggleRustClubReaction,
+} from "./rustSessionApi.js";
 
 const PROFILE_FIELDS = "id, legacy_id, username, display_name, avatar";
 const BOOK_FIELDS = "id, title, author, cover, pages, genre, year, saga_name, saga_number";
@@ -438,6 +441,7 @@ export async function createReadingClub({
 }
 
 export async function joinReadingClub(clubId, inviteCode = "") {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return joinRustClub(clubId, inviteCode);
   const { error } = await supabase.rpc("join_reading_club", {
     p_club_id: Number(clubId),
     p_invite_code: String(inviteCode || "").trim() || null,
@@ -454,6 +458,7 @@ export async function joinReadingClubByCode(inviteCode) {
   const cleanCode = String(inviteCode || "").trim().toUpperCase();
   if (!cleanCode) throw new Error("Introduce el código de invitación.");
 
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return joinRustClubByCode(cleanCode);
   const { data, error } = await supabase.rpc("join_reading_club_by_code", {
     p_invite_code: cleanCode,
   });
@@ -462,6 +467,7 @@ export async function joinReadingClubByCode(inviteCode) {
 }
 
 export async function leaveReadingClub(clubId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return leaveRustClub(clubId);
   const { error } = await supabase.rpc("leave_reading_club", {
     p_club_id: Number(clubId),
   });
@@ -470,6 +476,7 @@ export async function leaveReadingClub(clubId) {
 }
 
 export async function updateClubProgress(clubId, currentChapter, currentPage, progress = 0) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return saveRustClubProgress(clubId, { currentChapter, currentPage, progress });
   const { error } = await supabase.rpc("update_reading_club_progress", {
     p_club_id: Number(clubId),
     p_current_chapter: Math.max(1, Number.parseInt(currentChapter, 10) || 1),
@@ -726,6 +733,22 @@ export async function createClubPost({
   imageFile = null,
   containsSpoilers = false,
 }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") {
+    // La imagen se sigue subiendo a Storage desde el navegador.
+    const imagePath = imageFile ? await uploadClubPostImage(clubId, imageFile) : "";
+    try {
+      return await createRustClubPost(clubId, {
+        channel, chapterNumber, parentPostId, content, quoteText, imagePath, containsSpoilers,
+      });
+    } catch (error) {
+      // Solo se borra si Rust rechazó el mensaje: tras un fallo de red o del
+      // servidor podría haberse publicado y quedarse sin imagen.
+      if (imagePath && error.status >= 400 && error.status < 500) {
+        await supabase.storage.from("club-media").remove([imagePath]);
+      }
+      throw error;
+    }
+  }
   const profile = await currentProfile();
   const isChapter = channel === "chapter";
   const cleanParentPostId = parentPostId ? Number.parseInt(parentPostId, 10) : null;
@@ -783,6 +806,7 @@ export async function createClubPost({
 }
 
 export async function toggleClubPostReaction(postId, reaction = "heart") {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return toggleRustClubReaction(postId, reaction);
   const profile = await currentProfile();
   const safeReaction = reaction === "leaf" ? "leaf" : "heart";
   const { data: existing, error: findError } = await supabase
@@ -817,6 +841,7 @@ export async function toggleClubPostReaction(postId, reaction = "heart") {
 
 export async function moderateClubPost(postId, action) {
   const safeAction = ["delete", "spoiler", "safe"].includes(action) ? action : "spoiler";
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return moderateRustClubPost(postId, safeAction);
   const { error } = await supabase.rpc("moderate_reading_club_post", {
     p_post_id: Number(postId),
     p_action: safeAction,
@@ -1023,6 +1048,7 @@ export async function getClubDetail(clubId) {
 }
 
 export async function markClubGeneralChatRead(clubId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return markRustClubRead(clubId);
   const { error } = await supabase.rpc("mark_reading_club_general_chat_read", {
     p_club_id: Number(clubId),
   });

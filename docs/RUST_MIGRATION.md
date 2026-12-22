@@ -139,4 +139,13 @@ Tercer servicio: `GET /api/me/clubs/{club_id}` (`rust/src/club_detail.rs`) repli
 - Si falla `reading_club_unlocked_chapter`, se usa la columna guardada; si falla `reader_book_latest_updates`, se sigue sin ellas, como la web.
 - Usa el mismo interruptor `VITE_RUST_CLUBS`.
 
-Pendiente en clubes: unirse y salir, progreso, publicaciones y reacciones, citas y moderación.
+Cuarto servicio: las acciones de una socia (`rust/src/club_writes.rs`).
+- `POST /api/me/clubs/join` (con código), `PUT` y `DELETE /api/me/clubs/{club_id}/membership`, `PUT .../progress`, `PUT .../read` y `POST .../posts`.
+- `POST /api/me/club-posts/{post_id}/reaction` y `PUT /api/me/club-posts/{post_id}/moderation`.
+- Las reglas siguen en las funciones SQL y en RLS. Rust valida la entrada y la autoría sale siempre de la sesión, nunca del cuerpo de la petición.
+- De los errores de Supabase solo se muestran los mensajes conocidos; el resto es un 502 genérico.
+- Las imágenes se siguen subiendo a Storage desde el navegador. Rust solo acepta rutas de la carpeta propia de esa persona en ese club.
+- Diferencias con la web: una acción de moderación desconocida se rechaza en vez de marcar el mensaje como spoiler, y los límites de 2.000 caracteres por mensaje y 500 por cita también se comprueban en el servidor.
+- Usa el mismo interruptor `VITE_RUST_CLUBS`.
+
+Pendiente en clubes: crear clubes, citas, gestión de miembros, ajustes, capítulos y plan, lecturas y marcapáginas.

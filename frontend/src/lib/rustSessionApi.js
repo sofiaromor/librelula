@@ -136,6 +136,77 @@ export async function fetchRustClubDetail(clubId, options = {}) {
   return detail;
 }
 
+function rustId(value, fallback) {
+  const id = Number(value);
+  if (!Number.isInteger(id) || id <= 0) throw failure(fallback, 400);
+  return id;
+}
+
+// Acciones en los clubes: mismos resultados que las funciones de clubsApi.js.
+async function clubAction(path, options, method, body, fallback) {
+  const data = await call(path, { ...options, method, body, fallback });
+  if (data?.ok !== true) throw failure(fallback, 502);
+  return data;
+}
+
+export async function joinRustClub(clubId, inviteCode = "", options = {}) {
+  const fallback = "No se pudo entrar en el club.";
+  const body = { invite_code: String(inviteCode || "").trim() };
+  await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/membership`, options, "PUT", body, fallback);
+  return true;
+}
+
+export async function joinRustClubByCode(inviteCode, options = {}) {
+  const fallback = "No se pudo usar la invitación.";
+  const data = await clubAction("/api/me/clubs/join", options, "POST", { invite_code: inviteCode }, fallback);
+  return rustId(data.club_id, fallback);
+}
+
+export async function leaveRustClub(clubId, options = {}) {
+  const fallback = "No se pudo abandonar el club.";
+  await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/membership`, options, "DELETE", undefined, fallback);
+  return true;
+}
+
+export async function saveRustClubProgress(clubId, { currentChapter, currentPage, progress }, options = {}) {
+  const fallback = "No se pudo guardar tu progreso.";
+  const body = { current_chapter: currentChapter, current_page: currentPage, progress };
+  await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/progress`, options, "PUT", body, fallback);
+  return true;
+}
+
+export async function markRustClubRead(clubId, options = {}) {
+  const fallback = "No se pudo marcar el chat como leído.";
+  await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/read`, options, "PUT", undefined, fallback);
+  return true;
+}
+
+export async function createRustClubPost(clubId, post, options = {}) {
+  const fallback = "No se pudo publicar el mensaje.";
+  const data = await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/posts`, options, "POST", {
+    channel: post.channel,
+    chapter_number: post.chapterNumber,
+    parent_post_id: post.parentPostId ? rustId(post.parentPostId, "No se ha podido identificar el mensaje al que respondes.") : null,
+    content: post.content,
+    quote_text: post.quoteText,
+    image_path: post.imagePath,
+    contains_spoilers: Boolean(post.containsSpoilers),
+  }, fallback);
+  return { id: rustId(data.id, fallback) };
+}
+
+export async function toggleRustClubReaction(postId, reaction, options = {}) {
+  const fallback = "No se pudo guardar la reacción.";
+  const data = await clubAction(`/api/me/club-posts/${rustId(postId, fallback)}/reaction`, options, "POST", { reaction }, fallback);
+  return Boolean(data.active);
+}
+
+export async function moderateRustClubPost(postId, action, options = {}) {
+  const fallback = "No se pudo moderar el mensaje.";
+  await clubAction(`/api/me/club-posts/${rustId(postId, fallback)}/moderation`, options, "PUT", { action }, fallback);
+  return true;
+}
+
 export async function deleteRustBookReview(bookId, target = "all", options = {}) {
   const fallback = "No se pudo borrar tu opinión.";
   const query = new URLSearchParams({ target: String(target || "all") });
