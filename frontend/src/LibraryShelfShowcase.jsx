@@ -74,7 +74,7 @@ function CoverTile({ item, photoMode, onSelectBook }) {
   const book = item.book || {};
   const scoreLabel = formatShelfScore(item.score);
   const visual = (
-    <span className="library-showcase-cover-visual">
+    <span className="lib-stand library-showcase-cover-visual">
       <InteractiveLibraryBook3D item={item}
         onOpen={photoMode ? undefined : () => onSelectBook?.(book)}
         openLabel={`Abrir ficha de ${book.title || "este libro"}. Tu puntuación: ${scoreLabel}`}
@@ -332,7 +332,7 @@ export default function LibraryShelfShowcase({ shelf, items, initialViewMode = "
                 <small>{group.items.length} {group.items.length === 1 ? "libro" : "libros"}</small>
               </header>
               {group.rows.map((row, rowIndex) => (
-                <div className="library-showcase-row is-covers" key={`${shelf?.id || "shelf"}-${group.score}-${rowIndex}`}>
+                <div className="lib-shelf library-showcase-row is-covers" key={`${shelf?.id || "shelf"}-${group.score}-${rowIndex}`}>
                   <div className="library-showcase-books">
                     {row.map((item) => (
                       <CoverTile
@@ -343,12 +343,11 @@ export default function LibraryShelfShowcase({ shelf, items, initialViewMode = "
                       />
                     ))}
                   </div>
-                  <div className="library-showcase-wood" aria-hidden="true" />
                 </div>
               ))}
             </section>
           )) : rows.map((row, rowIndex) => (
-            <div className={`library-showcase-row is-${mode}`} key={`${shelf?.id || "shelf"}-${rowIndex}`}>
+            <div className={`lib-shelf library-showcase-row is-${mode}`} key={`${shelf?.id || "shelf"}-${rowIndex}`}>
               <div className="library-showcase-books">
                 {mode === "covers" ? row.map((item) => (
                   <CoverTile
@@ -359,7 +358,6 @@ export default function LibraryShelfShowcase({ shelf, items, initialViewMode = "
                   />
                 )) : <SpineRowBooks items={row} rowIndex={rowIndex} photoMode={photoMode} onInspectItem={onInspectItem} />}
               </div>
-              <div className="library-showcase-wood" aria-hidden="true" />
             </div>
           ))}
         </div>
