@@ -328,6 +328,18 @@ export async function finishRustClubReading(clubId, { nextBookId, chapterCount }
   return rustId(data.reading_id, fallback);
 }
 
+// Inicio: la semana la marca el navegador porque depende de su zona horaria.
+export async function fetchRustHome(weekStart, weekEnd, options = {}) {
+  const fallback = "No se pudo cargar tu inicio lector.";
+  const query = new URLSearchParams({ week_start: weekStart, week_end: weekEnd });
+  const data = await call(`/api/me/home?${query}`, { ...options, fallback });
+  if (data?.ok !== true || !data.context || !Array.isArray(data.weekly?.logs)
+    || !Array.isArray(data.friendsReading) || !Array.isArray(data.feed) || !Array.isArray(data.clubs?.items)) {
+    throw failure(fallback, 502);
+  }
+  return data;
+}
+
 export async function deleteRustBookReview(bookId, target = "all", options = {}) {
   const fallback = "No se pudo borrar tu opinión.";
   const query = new URLSearchParams({ target: String(target || "all") });

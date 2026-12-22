@@ -122,6 +122,14 @@ Autorizado por la propietaria el 22 de diciembre de 2026.
   - Con `VITE_RUST_LIBRARY`, puntuar un libro que no está en la biblioteca da error; la web original no avisaba.
 - No probado contra Supabase real. Pendiente: activar los interruptores en una Preview y recorrerla con una cuenta de prueba.
 
+## Inicio (portada personal)
+
+- `GET /api/me/home` reúne la semana lectora, lo que leen las personas seguidas, la actividad y los clubes. Sustituye unas quince consultas del navegador por una.
+- Todo va con el token de la sesión y las mismas consultas y límites que `homeDashboardFastApi.js`; RLS decide qué actividad se ve.
+- Como en la web, una sección que falla queda vacía y el resto se muestra. Sin sesión, sin perfil o si falla la autenticación, devuelve un error.
+- El navegador manda el principio y el fin de su semana, porque dependen de su zona horaria, y reparte las páginas por día.
+- Se activa con `VITE_RUST_HOME=true`. Siguen en Supabase las lecturas actuales, el buscador rápido, publicar, comentar, dar «me gusta» y cambiar la meta semanal.
+
 ## Clubes de lectura (paso 5, iniciado)
 
 Inventario de la versión original: `frontend/src/ClubesLectura.jsx` (≈3.200 líneas), `frontend/src/lib/clubsApi.js` y los scripts SQL `supabase/reading-clubs*.sql`. Incluye 10 tablas con RLS, capítulos con desbloqueo según el progreso (spoilers), citas y asistencia, publicaciones con reacciones y moderación, marcapáginas o logros, invitaciones por código, estantería del club y avisos de no leídos.

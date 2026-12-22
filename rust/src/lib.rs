@@ -14,6 +14,7 @@ mod club_readings;
 mod club_writes;
 mod clubs;
 mod clubs_hub;
+mod home;
 mod library_writes;
 mod original_catalog;
 mod review_read;
@@ -139,6 +140,7 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
             "/api/books/{book_id}/reviews",
             get(review_read::book_reviews),
         )
+        .route("/api/me/home", get(home::home))
         .route("/api/me/library", get(session::my_library))
         .route("/api/me/library/{book_id}", delete(reviews::remove_book))
         .route(

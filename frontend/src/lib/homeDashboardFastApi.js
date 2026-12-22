@@ -1,3 +1,4 @@
+import { fetchRustHome } from "./rustSessionApi.js";
 import { supabase } from "./supabase.js";
 
 const DEFAULT_WEEKLY_PAGE_GOAL = 150;
@@ -342,10 +343,15 @@ async function getClubHomeSnapshot() {
   return { total: items[0]?.total || items.length, items, featured: items[0] || null };
 }
 
-async function getWeeklyReading(context) {
+function currentWeek() {
   const weekStart = mondayStart();
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekEnd.getDate() + 7);
+  return { weekStart, weekEnd };
+}
+
+async function getWeeklyReading(context) {
+  const { weekStart, weekEnd } = currentWeek();
 
   const [{ data: goalRow }, { data: logs, error: logsError }] = await Promise.all([
     supabase
@@ -362,8 +368,11 @@ async function getWeeklyReading(context) {
       .order("created_at", { ascending: true }),
   ]);
 
-  const pageGoal = Math.max(1, asNumber(goalRow?.page_goal, DEFAULT_WEEKLY_PAGE_GOAL));
-  const safeLogs = logsError ? [] : logs || [];
+  return summarizeWeek(weekStart, goalRow?.page_goal, logsError ? [] : logs || []);
+}
+
+function summarizeWeek(weekStart, goal, safeLogs) {
+  const pageGoal = Math.max(1, asNumber(goal, DEFAULT_WEEKLY_PAGE_GOAL));
   const pagesByDate = new Map();
 
   for (const log of safeLogs) {
@@ -696,7 +705,36 @@ async function getFeed(context, followingPromise) {
   });
 }
 
+// Una sola petición a Rust en lugar de las consultas de cada sección.
+async function getRustDashboardData() {
+  const { data: { session } } = await supabase.auth.getSession();
+  const key = String(session?.user?.id || "");
+  if (!key) throw apiError("Inicia sesión para ver tu inicio lector.", 401);
+  const cached = dashboardCache.get(key);
+  if (fresh(cached, DASHBOARD_TTL)) return cached.data;
+  if (dashboardInflight.has(key)) return dashboardInflight.get(key);
+
+  const { weekStart, weekEnd } = currentWeek();
+  const request = fetchRustHome(weekStart.toISOString(), weekEnd.toISOString())
+    .then(({ context, weekly, friendsReading, feed, clubs }) => {
+      const data = {
+        context,
+        weekly: summarizeWeek(weekStart, weekly.page_goal, weekly.logs),
+        friendsReading,
+        feed,
+        clubs,
+      };
+      dashboardCache.set(key, { savedAt: Date.now(), data });
+      return data;
+    })
+    .finally(() => dashboardInflight.delete(key));
+
+  dashboardInflight.set(key, request);
+  return request;
+}
+
 export async function getHomeDashboardData() {
+  if (import.meta.env.VITE_RUST_HOME === "true") return getRustDashboardData();
   const context = await getHomeContext();
   const key = String(context.authId);
   const cached = dashboardCache.get(key);
