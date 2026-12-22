@@ -96,7 +96,7 @@ export default function ResetPasswordPage() {
       <div className="lg-wrap">
         <div className="lg-left">
           <img
-            src={publicUrl("images/fondo.png")}
+            src={publicUrl("images/fondo.webp")}
             alt="Librería acogedora"
             className="lg-image"
           />

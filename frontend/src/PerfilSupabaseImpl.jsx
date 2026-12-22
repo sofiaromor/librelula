@@ -1039,7 +1039,7 @@ export default function PerfilSupabase({
   }
 
   const avatarUrl = assetUrl(profile.avatar, "images/avatar/avatar1.png");
-  const coverUrl = assetUrl(profile.cover_image, "images/fondo.png");
+  const coverUrl = assetUrl(profile.cover_image, "images/fondo.webp");
   const displayName = profile.display_name || profile.username || "Mi rincón";
   const handle = String(profile.username || "lectora").replace(/^@/, "");
   const currentVisualSettings = normalizeProfileVisualSettings(profile.profile_visual_settings);

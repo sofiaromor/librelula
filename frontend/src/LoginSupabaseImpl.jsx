@@ -299,7 +299,7 @@ export default function LoginSupabase({ onLoginSuccess, onOpenCatalog }) {
       <div className="lg-wrap">
         <div className="lg-left">
           <img
-            src={publicUrl("images/fondo.png")}
+            src={publicUrl("images/fondo.webp")}
             alt="Librería acogedora"
             className="lg-image"
           />

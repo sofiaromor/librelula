@@ -214,7 +214,7 @@
 .inicio-art-image {
   position: absolute;
   inset: 0;
-  background-image: url("/images/fondo.png");
+  background-image: url("/images/fondo.webp");
   background-size: cover;
   background-position: center;
   transform: scale(1.025);
@@ -615,7 +615,7 @@
   min-height: 132px;
   background:
     linear-gradient(90deg, rgba(255, 252, 246, 0.96), rgba(255, 252, 246, 0.72)),
-    url("/images/fondo.png");
+    url("/images/fondo.webp");
   background-size: cover;
   background-position: center;
 }
