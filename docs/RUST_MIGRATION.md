@@ -179,3 +179,26 @@ Sexto servicio: crear clubes y cambiar su lectura (`rust/src/club_readings.rs`).
 - Usa el mismo interruptor `VITE_RUST_CLUBS`.
 
 En clubes solo siguen yendo directos a Supabase la subida de imágenes a Storage y el buscador de libros al crear un club o elegir lectura.
+
+## Resto de la web (paso 6)
+
+Siete grupos de rutas con el mismo patrón: el token de la sesión, RLS como autoridad, la identidad siempre desde el perfil y mensajes propios en vez de los errores de Supabase. El código original sigue detrás de cada interruptor.
+
+| Módulo | Rutas | Interruptor | Qué cubre |
+| --- | --- | --- | --- |
+| `social.rs` | `/api/me/social/*` | `VITE_RUST_SOCIAL` | Amigos, código Librélula, conexiones y notificaciones |
+| `profile.rs` | `/api/me/profile/*`, `/api/profiles/{id}/overview` | `VITE_RUST_PROFILE` | Perfil lector y sus ajustes |
+| `collections.rs` | `/api/collections/*` | `VITE_RUST_COLLECTIONS` | Colecciones públicas y de la biblioteca |
+| `notebook.rs` | `/api/notebook/*` | `VITE_RUST_NOTEBOOK` | Post-its, mis reseñas, mis propuestas y moderación |
+| `explore.rs` | `/api/explore/*` | `VITE_RUST_EXPLORE` | Sagas, descubrimiento, esperados, autores y texturas 3D |
+| `editor.rs` | `/api/editor/*` | `VITE_RUST_EDITOR` | Alta, edición, importación y borrado de libros |
+| `reader.rs` | `/api/me/reader/*` | `VITE_RUST_READER` | Actividad de Inicio, lector de ebooks y lomos personales |
+
+Diferencias con la web original:
+- Aprobar o rechazar una propuesta que ya no está pendiente da 404 en vez de moderarla otra vez.
+- Los favoritos se comprueban antes de sustituir los anteriores. La sustitución no es una transacción: si fallan a la vez el guardado y la restauración, se pueden perder filas, como ya ocurría. Arreglarlo del todo exige una función SQL.
+- Las colecciones privadas de otra persona no se piden, además de ocultarlas RLS.
+- El ranking de recomendaciones se calcula en Rust; el navegador envía su fecha porque depende de la zona horaria.
+- Los identificadores mal formados se rechazan antes de consultar Supabase.
+
+Se quedan en el navegador: inicio de sesión, subidas y firmas de archivos en Storage y avisos en tiempo real.
