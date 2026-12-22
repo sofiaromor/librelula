@@ -45,13 +45,12 @@ pub(crate) enum Failure {
 impl From<Failure> for ApiError {
     fn from(failure: Failure) -> Self {
         match failure {
-            Failure::Unauthorized => api_error(
-                StatusCode::UNAUTHORIZED,
-                "Inicia sesión para usar tu biblioteca.",
-            ),
+            Failure::Unauthorized => {
+                api_error(StatusCode::UNAUTHORIZED, "Inicia sesión para continuar.")
+            }
             Failure::Upstream => api_error(
                 StatusCode::BAD_GATEWAY,
-                "No se pudo completar la operación con tu biblioteca.",
+                "No se pudo completar la operación. Inténtalo de nuevo.",
             ),
             Failure::Invalid(message) => api_error(StatusCode::BAD_REQUEST, message),
             Failure::NotFound(message) => api_error(StatusCode::NOT_FOUND, message),

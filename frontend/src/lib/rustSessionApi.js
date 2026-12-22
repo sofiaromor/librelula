@@ -27,7 +27,7 @@ async function call(path, {
   getToken = currentAccessToken, fetchImpl = globalThis.fetch,
 } = {}) {
   const token = await getToken();
-  if (!token && requireSession) throw failure("Inicia sesión para usar tu biblioteca.", 401);
+  if (!token && requireSession) throw failure("Inicia sesión para continuar.", 401);
   const headers = { Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
