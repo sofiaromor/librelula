@@ -924,7 +924,7 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
                           disabled={alreadyReading || Boolean(addingReadingBookId)}
                           onClick={() => addBookToReading(book)}
                         >
-                          <img src={book.cover || "/images/fondo.png"} alt="" />
+                          <img src={book.cover || "/images/fondo.webp"} alt="" />
                           <span>
                             <strong>{book.title}</strong>
                             <small>{book.author || "Autor desconocido"}</small>
@@ -1171,7 +1171,7 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
 
                 {draftBook && (
                   <div className="home-composer-selected-book">
-                    <img src={draftBook.cover || "/images/fondo.png"} alt="" />
+                    <img src={draftBook.cover || "/images/fondo.webp"} alt="" />
                     <div><strong>{draftBook.title}</strong><span>{draftBook.author}</span></div>
                     <button type="button" aria-label="Quitar libro" onClick={() => setDraftBook(null)}><FeedIcon name="close" /></button>
                   </div>
@@ -1210,7 +1210,7 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
                               setBookSearchResults([]);
                             }}
                           >
-                            <img src={book.cover || "/images/fondo.png"} alt="" />
+                            <img src={book.cover || "/images/fondo.webp"} alt="" />
                             <span><strong>{book.title}</strong><small>{book.author}</small></span>
                           </button>
                         ))}
@@ -1356,7 +1356,7 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
                             onClick={() => onSelectBook?.(item.book)}
                             aria-label={`Abrir ficha de ${item.book.title}`}
                           >
-                            <img src={item.book.cover || "/images/fondo.png"} alt="" />
+                            <img src={item.book.cover || "/images/fondo.webp"} alt="" />
                             <div><strong>{item.book.title}</strong><span>{item.book.author}</span></div>
                             {item.progress !== undefined && <b>{item.progress}%</b>}
                           </button>
@@ -1562,7 +1562,7 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
                       onClick={() => onSelectBook?.(item.book)}
                       aria-label={`Abrir ficha de ${item.book.title}`}
                     >
-                      <img src={item.book.cover || "/images/fondo.png"} alt="" />
+                      <img src={item.book.cover || "/images/fondo.webp"} alt="" />
                     </button>
                     <div>
                       <ProfileLink profileId={item.profile.id} username={item.profile.username} onOpenProfile={onSelectProfile}><strong>{item.profile.username}</strong></ProfileLink>

@@ -29,7 +29,9 @@ import {
   updateClubSettings,
   uploadClubAsset,
 } from "./lib/clubsApi.js";
+import ClubsIcon from "./ClubsIcon.jsx";
 import "./ClubesLectura.css";
+import "./ClubesDiseno.css";
 
 const DEFAULT_AVATAR = "images/avatar/avatar1.png";
 const DIALOG_FOCUSABLE_SELECTOR = [
@@ -137,19 +139,6 @@ function memberProgress(member, totalPages = 0) {
   return pages > 0 ? Math.max(0, Math.min(100, Math.round((page / pages) * 100))) : 0;
 }
 
-function formatDateTime(value) {
-  if (!value) return "Todavía sin fecha";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Todavía sin fecha";
-  return new Intl.DateTimeFormat("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
 function compactDate(value) {
   if (!value) return null;
   const date = new Date(value);
@@ -218,22 +207,9 @@ function chatTime(value) {
 
 function chatPreviewText(post) {
   if (!post) return "Todavía no hay mensajes";
-  if (post.image_url) return "▧ Imagen compartida";
-  if (post.quote_text) return `❞ ${post.quote_text}`;
+  if (post.image_url) return "Imagen compartida";
+  if (post.quote_text) return `«${post.quote_text}»`;
   return post.content || "Mensaje compartido";
-}
-
-function clubBackground(club) {
-  const bookCover = club?.book?.cover;
-  const custom = club?.banner_asset_url || club?.banner_url;
-  const image = custom || bookCover;
-  const accent = club?.accent_color || "#68442f";
-  return {
-    "--club-accent": accent,
-    backgroundImage: image
-      ? `linear-gradient(90deg, rgba(33, 19, 10, .94), rgba(55, 31, 17, .78), rgba(32, 18, 10, .9)), url("${assetUrl(image)}")`
-      : "linear-gradient(120deg, #2f1d13, #7a4b2c 55%, #342116)",
-  };
 }
 
 function AvatarStack({ members = [], limit = 5, extra = 0, onOpenProfile, clubId = null }) {
@@ -446,7 +422,7 @@ function ClubChatList({
       </header>
 
       <label className="club-chat-search">
-        <span aria-hidden="true">⌕</span>
+        <ClubsIcon name="search" />
         <input
           type="search"
           value={query}
@@ -480,7 +456,7 @@ function ClubChatList({
                 <span className="club-chat-list-preview">{conversation.locked ? conversation.lockedReason : conversation.lastPost ? <><ProfileLink profileId={conversation.lastPost.user_id} username={displayName(conversation.lastPost.profile)} onOpenProfile={onOpenProfile} clubId={club.id}>{displayName(conversation.lastPost.profile)}</ProfileLink>{": "}{chatPreviewText(conversation.lastPost)}</> : conversation.preview}</span>
               </span>
               <span className="club-chat-list-meta">
-                {conversation.locked && <span className="club-chat-lock" aria-label="Conversación bloqueada">▣</span>}
+                {conversation.locked && <span className="club-chat-lock" aria-label="Conversación bloqueada"><ClubsIcon name="lock" /></span>}
                 {!conversation.locked && conversation.unread > 0 && (
                   <span className="club-chat-unread" aria-label={`${conversation.unread} mensajes sin leer`}>
                     {conversation.unread > 99 ? "99+" : conversation.unread}
@@ -492,7 +468,7 @@ function ClubChatList({
         })}
         {filteredConversations.length === 0 && (
           <div className="club-chat-list-empty">
-            <span aria-hidden="true">⌕</span>
+            <span aria-hidden="true"><ClubsIcon name="search" /></span>
             <strong>No encontramos ese chat</strong>
             <p>Prueba con «general» o con el nombre de un capítulo.</p>
           </div>
@@ -502,86 +478,94 @@ function ClubChatList({
   );
 }
 
-function ClubReadingNow({ club, myProgress = 0, currentChapter = 1, collectiveProgress = 0, onOpenPanel, onSelectBook }) {
-  if (!club.book) {
-    return (
-      <section className="club-reading-now is-empty" aria-label="Lectura del club">
-        <div className="club-reading-now-title">
-          <small>Próxima lectura</small>
-          <strong>Aún no hay libro elegido</strong>
-          <span>Podéis seguir conversando mientras lo decidís.</span>
-        </div>
-        <button type="button" className="club-reading-now-action" onClick={() => onOpenPanel("shelf")}>Abrir estantería</button>
-      </section>
-    );
-  }
-
+function ClubHeader({
+  club,
+  members = [],
+  isAdmin = false,
+  myProgress = 0,
+  currentChapter = 1,
+  collectiveProgress = 0,
+  meeting,
+  nextPlanSession,
+  libraryCount = 0,
+  achievementCount = 0,
+  onBack,
+  onInvite,
+  onOpenPanel,
+  onOpenSettings,
+  onOpenProfile,
+  onSelectBook,
+}) {
+  const nextDate = compactDate(meeting?.starts_at || nextPlanSession);
   const rhythms = [
     { key: "me", label: "Tú", value: myProgress, detail: `cap. ${currentChapter}` },
     { key: "club", label: "El club", value: collectiveProgress, detail: "de media" },
   ];
-
-  return (
-    <section className="club-reading-now" aria-label="Lectura del club">
-      <BookCover book={club.book} className="club-reading-now-cover" onOpen={onSelectBook} />
-      <div className="club-reading-now-title">
-        <small>Leyendo ahora</small>
-        <strong>{club.book.title}</strong>
-        <span>{club.book.author}</span>
-      </div>
-      <div className="club-reading-now-rhythm">
-        {rhythms.map((rhythm) => (
-          <div key={rhythm.key} className={`is-${rhythm.key}`}>
-            <span>{rhythm.label}</span>
-            <i role="progressbar" aria-label={`Avance: ${rhythm.label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={rhythm.value}>
-              <b style={{ width: `${rhythm.value}%` }} />
-            </i>
-            <em>{rhythm.value}% <small>{rhythm.detail}</small></em>
-          </div>
-        ))}
-      </div>
-      <button type="button" className="club-reading-now-action" onClick={() => onOpenPanel("progress")}>Actualizar mi avance</button>
-    </section>
-  );
-}
-
-function ClubSectionNav({ meeting, nextPlanSession, libraryCount = 0, memberCount = 0, achievementCount = 0, onOpenPanel }) {
-  const nextDate = compactDate(meeting?.starts_at || nextPlanSession);
   const sections = [
-    { panel: "calendar", icon: "◷", label: "Calendario", value: nextDate ? `${nextDate.day} ${nextDate.month} · ${nextDate.time}` : "Sin citas" },
-    { panel: "members", icon: "♧", label: "Miembros", value: memberCount },
-    { panel: "shelf", icon: "⌑", label: "Estantería", value: libraryCount },
-    { panel: "achievements", icon: "❧", label: "Marcapáginas", value: achievementCount },
+    { panel: "calendar", icon: "calendar", label: "Calendario", value: nextDate ? `${nextDate.day} ${nextDate.month}` : "" },
+    { panel: "members", icon: "users", label: "Miembros", value: members.length },
+    { panel: "shelf", icon: "shelf", label: "Estantería", value: libraryCount || "" },
+    { panel: "achievements", icon: "bookmark", label: "Marcapáginas", value: achievementCount || "" },
   ];
 
   return (
-    <nav className="club-section-nav" aria-label="Secciones del club">
-      {sections.map((section) => (
-        <button key={section.panel} type="button" onClick={() => onOpenPanel(section.panel)}>
-          <span aria-hidden="true">{section.icon}</span>
-          <strong>{section.label}</strong>
-          <small>{section.value}</small>
-        </button>
-      ))}
-    </nav>
+    <header className="cl-head">
+      <div className="cl-head-bar">
+        <button type="button" className="cl-back" onClick={onBack}><ClubsIcon name="back" />Mis clubes</button>
+        <div className="cl-head-actions">
+          <button type="button" className="cl-button is-soft" onClick={() => onInvite(club)}><ClubsIcon name="invite" />Invitar</button>
+          <button type="button" className="cl-icon-button" onClick={() => onOpenPanel("about")} aria-label="Información del club" title="Información"><ClubsIcon name="info" /></button>
+          <button type="button" className="cl-icon-button" onClick={onOpenSettings} aria-label={isAdmin ? "Ajustes del club" : "Opciones del club"} title={isAdmin ? "Ajustes" : "Opciones"}><ClubsIcon name="settings" /></button>
+        </div>
+      </div>
+
+      <div className="cl-head-main">
+        <BookCover book={club.book} className="cl-cover" onOpen={onSelectBook} />
+        <div className="cl-head-copy">
+          <div className="cl-head-title">
+            <h1>{club.name}</h1>
+            <AvatarStack members={members} limit={5} onOpenProfile={onOpenProfile} clubId={club.id} />
+          </div>
+          {club.book ? (
+            <>
+              <p className="cl-head-book">Leyendo <strong>{club.book.title}</strong>{bookAuthor(club.book) && <> · {bookAuthor(club.book)}</>}</p>
+              <div className="cl-head-rhythm">
+                {rhythms.map((rhythm) => (
+                  <div key={rhythm.key} className={`cl-progress is-${rhythm.key}`}>
+                    <span>{rhythm.label}<b>{rhythm.value}%</b><small>{rhythm.detail}</small></span>
+                    <i role="progressbar" aria-label={`Avance: ${rhythm.label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={rhythm.value}><b style={{ width: `${rhythm.value}%` }} /></i>
+                  </div>
+                ))}
+                <button type="button" className="cl-button" onClick={() => onOpenPanel("progress")}>Actualizar avance</button>
+              </div>
+            </>
+          ) : (
+            <div className="cl-head-rhythm is-empty">
+              <p className="cl-head-book">Todavía no habéis elegido libro.</p>
+              <button type="button" className="cl-button" onClick={() => onOpenPanel("shelf")}>Abrir estantería</button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <nav className="cl-tabs" aria-label="Secciones del club">
+        {sections.map((section) => (
+          <button key={section.panel} type="button" onClick={() => onOpenPanel(section.panel)}>
+            <ClubsIcon name={section.icon} /><span>{section.label}</span>{section.value !== "" && <small>{section.value}</small>}
+          </button>
+        ))}
+      </nav>
+    </header>
   );
 }
 
 function ClubChatAboutContent({
   club,
-  membership,
   members,
-  chapters,
-  collectiveProgress = 0,
-  unlockedChapter = 1,
-  meeting = null,
-  nextPlanSession = null,
-  onOpenPanel,
   onSelectBook,
   onOpenProfile,
 }) {
   const rules = (club.rules || []).map((rule) => String(rule || "").trim()).filter(Boolean);
-  const nextEvent = club.reading_plan_enabled ? nextPlanSession : meeting?.starts_at;
 
   return (
     <div className="club-chat-about-content">
@@ -599,36 +583,6 @@ function ClubChatAboutContent({
         </div>
       </article>
 
-      <div className="club-chat-about-stats">
-        <article><strong>{membership?.progress || 0}%</strong><span>tu avance</span></article>
-        <article><strong>{collectiveProgress}%</strong><span>avance colectivo</span></article>
-        <article><strong>{members.length}</strong><span>miembros</span></article>
-        <article><strong>{unlockedChapter}</strong><span>capítulos abiertos</span></article>
-      </div>
-
-      <div className="club-chat-about-actions">
-        <button type="button" onClick={() => onOpenPanel?.("progress")}>
-          <span aria-hidden="true">◔</span>
-          <strong>Actualizar mi avance</strong>
-          <small>Guarda página y capítulo</small>
-        </button>
-        <button type="button" onClick={() => onOpenPanel?.("shelf")}>
-          <span aria-hidden="true">⌑</span>
-          <strong>Abrir estantería</strong>
-          <small>Lecturas anteriores y reseñas</small>
-        </button>
-        <button type="button" onClick={() => onOpenPanel?.("calendar")}>
-          <span aria-hidden="true">◷</span>
-          <strong>Ver próxima sesión</strong>
-          <small>{formatDateTime(nextEvent)}</small>
-        </button>
-        <button type="button" onClick={() => onOpenPanel?.("members")}>
-          <span aria-hidden="true">♧</span>
-          <strong>Conocer al círculo</strong>
-          <small>Perfiles y ritmo de lectura</small>
-        </button>
-      </div>
-
       <section className="club-chat-about-section">
         <header>
           <div>
@@ -639,7 +593,7 @@ function ClubChatAboutContent({
         </header>
         <p>{club.description || "Un espacio para compartir lecturas, avances y conversaciones sin perder el hilo."}</p>
         <div className="club-chat-about-reading-note">
-          <span>♧</span>
+          <span><ClubsIcon name="eyeOff" /></span>
           <p>Los capítulos se abren según el ritmo del club. Las conversaciones futuras permanecen protegidas para evitar spoilers.</p>
         </div>
       </section>
@@ -651,11 +605,6 @@ function ClubChatAboutContent({
           <ul>{rules.map((rule, index) => <li key={`${rule}-${index}`}>{rule}</li>)}</ul>
         </section>
       )}
-
-      <button type="button" className="club-chat-about-chapters" onClick={() => onOpenPanel?.("shelf")}>
-        <span><strong>{chapters.length}</strong> capítulos en el mapa de lectura</span>
-        <span>Ver estantería y detalles →</span>
-      </button>
     </div>
   );
 }
@@ -847,123 +796,68 @@ function CreateClubPanel({ onClose, onCreated }) {
   );
 }
 
-function ClubCard({ club, onSelect, onEnter, isSelected = false, isBusy = false }) {
+/** El catálogo a veces guarda «Autora | Libro 5 de…»: aquí basta la autora. */
+function bookAuthor(book) {
+  return String(book?.author || "").split("|")[0].trim();
+}
+
+function membersLabel(count) {
+  const members = Math.max(0, Number(count) || 0);
+  return `${members} ${members === 1 ? "miembro" : "miembros"}`;
+}
+
+function ClubCard({ club, onEnter, isLead = false, isBusy = false }) {
   const meeting = compactDate(club.next_meeting_at);
   const progress = Math.max(0, Math.min(100, Number(club.membership?.progress) || 0));
-  const members = Math.max(0, Number(club.member_count) || 0);
   return (
-    <article className={`clubs-my-card clubs-my-card-v2${isSelected ? " is-selected" : ""}`} style={clubBackground(club)}>
-      <button
-        type="button"
-        className="clubs-my-card-select"
-        onClick={() => onSelect(club)}
-        aria-pressed={isSelected}
-        aria-label={`Ver resumen de ${club.name}`}
-      />
-      <ClubIcon club={club} className="clubs-my-card-icon" />
-      <span className="clubs-my-card-copy">
-        <span className="clubs-my-card-badges">
-          {club.is_owner && <b className="is-owner">Tu club</b>}
-          {club.visibility === "private" && <b>Privado</b>}
-        </span>
-        <strong>{club.name}</strong>
-        <span>{club.book?.title || "Lectura por escoger"}</span>
-        <em>{club.book?.author || ""}</em>
-        <span className="clubs-card-progress-label">
-          {club.book ? `Tu progreso · ${progress}%` : "Aún no hay libro en marcha"}
-        </span>
-        <span className="clubs-card-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label="Tu progreso">
-          <i style={{ width: `${progress}%` }} />
-        </span>
-      </span>
-      <span className="clubs-my-card-footer">
-        <span className="clubs-my-card-chips">
-          <b>♧ {members} {members === 1 ? "miembro" : "miembros"}</b>
-          {meeting && <b className="is-meeting">◷ {meeting.weekday} · {meeting.time}</b>}
-        </span>
-        {onEnter && (
-          <button type="button" className="clubs-my-card-enter" onClick={() => onEnter(club)} disabled={isBusy}>
-            {isBusy ? "Abriendo…" : "Entrar ›"}
-          </button>
+    <article className={`cl-club${isLead ? " is-lead" : ""}`}>
+      <BookCover book={club.book} className="cl-cover" />
+      <div className="cl-club-body">
+        {(club.is_owner || club.visibility === "private") && (
+          <p className="cl-tags">
+            {club.is_owner && <span>Tu club</span>}
+            {club.visibility === "private" && <span><ClubsIcon name="lock" />Privado</span>}
+          </p>
         )}
-      </span>
+        <h3>
+          <button type="button" className="cl-club-open" onClick={() => onEnter(club)} disabled={isBusy}>{club.name}</button>
+        </h3>
+        {isLead && club.description && <p className="cl-club-description">{club.description}</p>}
+        {club.book ? (
+          <>
+            <p className="cl-club-book"><strong>{club.book.title}</strong><span>{bookAuthor(club.book)}</span></p>
+            <div className="cl-progress">
+              <i role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label="Tu progreso"><b style={{ width: `${progress}%` }} /></i>
+              <span>{progress >= 100 ? "Lo has terminado" : progress > 0 ? `Llevas el ${progress}%` : "Sin empezar"}</span>
+            </div>
+          </>
+        ) : (
+          <p className="cl-club-book is-empty">Todavía no habéis elegido libro.</p>
+        )}
+        <footer>
+          <span><ClubsIcon name="users" />{membersLabel(club.member_count)}</span>
+          {meeting && <span className="is-meeting"><ClubsIcon name="calendar" />{meeting.day} {meeting.month} · {meeting.time}</span>}
+          <span className="cl-enter" aria-hidden="true">{isBusy ? "Abriendo…" : "Entrar"}<ClubsIcon name="arrow" /></span>
+        </footer>
+      </div>
     </article>
   );
 }
 
-function ClubPreview({ club, onEnter, onSelectBook, isBusy = false }) {
-  const meeting = compactDate(club.next_meeting_at);
-  const isMember = Boolean(club.is_member);
-  const progress = Math.max(0, Math.min(100, Number(club.membership?.progress) || 0));
+function DiscoverClubCard({ club, onEnter, onSelectBook, isBusy = false }) {
   return (
-    <section className="clubs-featured clubs-featured-refresh" id="selected-club-preview">
-      <header className="clubs-featured-hero" style={clubBackground(club)}>
-        <div className="clubs-featured-emblem">
-          <ClubIcon club={club} />
-        </div>
-        <div className="clubs-featured-title">
-          <span>{club.visibility === "private" ? "▣ Club privado" : "◌ Club público"}</span>
-          <h2>{club.name}</h2>
-          <p>{club.description || "Un lugar para leer sin prisa y conversar sin adelantos."}</p>
-          <small>{club.member_count} miembros</small>
-        </div>
-        <div className="clubs-featured-actions">
-          <button type="button" className="clubs-primary-button" onClick={() => onEnter(club)} disabled={isBusy}>
-            {isBusy ? "Abriendo…" : isMember ? "Entrar en el club" : "Unirme al club"}
-          </button>
-        </div>
-      </header>
-
-      <div className="clubs-preview-grid">
-        <article className="clubs-preview-reading">
-          <h3>Lectura del mes</h3>
-          <div>
-            <BookCover book={club.book} onOpen={onSelectBook} />
-            <span>
-              <strong>{club.book?.title || "Sin lectura seleccionada"}</strong>
-              <small>{club.book?.author || ""}</small>
-              {isMember ? (
-                <>
-                  <label>Tu progreso</label>
-                  <i><b style={{ width: `${progress}%` }} /></i>
-                  <em>{progress}%</em>
-                </>
-              ) : (
-                <small className="clubs-preview-membership-note">Únete para guardar tu avance y ver los capítulos disponibles.</small>
-              )}
-              {club.book && (
-                <button type="button" onClick={() => onSelectBook?.(club.book)}>
-                  Ver ficha del libro
-                </button>
-              )}
-            </span>
-          </div>
-        </article>
-
-        <article className="clubs-preview-meeting">
-          <h3>Próxima reunión</h3>
-          {meeting ? (
-            <div className="clubs-meeting-date">
-              <span><b>{meeting.month}</b><strong>{meeting.day}</strong></span>
-              <p><strong>{meeting.time}</strong><small>{meeting.weekday}</small></p>
-            </div>
-          ) : (
-            <p className="clubs-soft-empty">El club todavía no ha fijado su próxima cita.</p>
-          )}
-        </article>
-
-        {!isMember && (
-          <article className="clubs-preview-inside">
-            <h3>Qué hay dentro</h3>
-            <ul>
-              <li>Un chat general y otro por capítulo.</li>
-              <li>Los capítulos que no has leído quedan ocultos, sin spoilers.</li>
-              <li>Calendario de reuniones y estantería del club.</li>
-            </ul>
-          </article>
-        )}
+    <article className="cl-discover-card">
+      <BookCover book={club.book} className="cl-cover" onOpen={onSelectBook} />
+      <div>
+        <h3>{club.name}</h3>
+        {club.description && <p>{club.description}</p>}
+        <small>{club.book ? <>Leen <em>{club.book.title}</em></> : "Aún sin libro elegido"}</small>
+        <footer>
+          <span><ClubsIcon name="users" />{membersLabel(club.member_count)}</span>
+          <button type="button" className="cl-button is-soft" onClick={() => onEnter(club)} disabled={isBusy} aria-label={`Unirme a ${club.name}`}>{isBusy ? "Entrando…" : "Unirme"}</button>
+        </footer>
       </div>
-    </section>
+    </article>
   );
 }
 
@@ -994,7 +888,7 @@ function ClubPost({
   if (futureLocked && !canModerate) {
     return (
       <article className="club-post club-post-locked">
-        <span className="club-post-lock">▣</span>
+        <span className="club-post-lock"><ClubsIcon name="lock" /></span>
         <div>
           <strong>Mensaje de un capítulo futuro</strong>
           <p>Avanza hasta el capítulo {post.chapter_number} para desbloquearlo.</p>
@@ -1016,23 +910,21 @@ function ClubPost({
           <span>{relativeTime(post.created_at)}</span>
           {post.channel === "chapter" && <em>Cap. {post.chapter_number}</em>}
           {canModerate && (
-            <div className="club-post-moderation">
-              <button
-                type="button"
-                onClick={() => onModerate?.(post, post.contains_spoilers ? "safe" : "spoiler")}
-              >
-                {post.contains_spoilers ? "Quitar spoiler" : "Marcar spoiler"}
-              </button>
-              <button type="button" className="is-danger" onClick={() => onModerate?.(post, "delete")}>
-                Eliminar
-              </button>
-            </div>
+            <details className="cl-more" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}>
+              <summary aria-label={`Moderar el mensaje de ${displayName(profile)}`}>···</summary>
+              <div>
+                <button type="button" onClick={() => onModerate?.(post, post.contains_spoilers ? "safe" : "spoiler")}>
+                  {post.contains_spoilers ? "Quitar spoiler" : "Marcar como spoiler"}
+                </button>
+                <button type="button" className="is-danger" onClick={() => onModerate?.(post, "delete")}>Eliminar</button>
+              </div>
+            </details>
           )}
         </header>
 
         {spoilerHidden ? (
           <button type="button" className="club-spoiler-cover" onClick={() => onReveal(post.id)}>
-            <b>◉ Spoiler del capítulo {post.chapter_number || "actual"}</b>
+            <b><ClubsIcon name="eyeOff" />Spoiler del capítulo {post.chapter_number || "actual"}</b>
             <span>Este contenido puede revelar detalles importantes.</span>
             <i>Mostrar</i>
           </button>
@@ -1052,7 +944,7 @@ function ClubPost({
             aria-pressed={post.liked_by_me}
             aria-label={`${post.liked_by_me ? "Quitar" : "Añadir"} me gusta${post.heart_count ? ` · ${post.heart_count}` : ""}`}
           >
-            ♥ <span>{post.heart_count || 0}</span>
+            <ClubsIcon name="heart" />{post.heart_count > 0 && <span>{post.heart_count}</span>}
           </button>
           <button
             type="button"
@@ -1061,7 +953,7 @@ function ClubPost({
             aria-pressed={post.leafed_by_me}
             aria-label={`${post.leafed_by_me ? "Quitar" : "Añadir"} brote${post.leaf_count ? ` · ${post.leaf_count}` : ""}`}
           >
-            ❧ <span>{post.leaf_count || 0}</span>
+            <ClubsIcon name="leaf" />{post.leaf_count > 0 && <span>{post.leaf_count}</span>}
           </button>
           {!isReply && (
             <>
@@ -1071,7 +963,7 @@ function ClubPost({
                 onClick={() => onReply?.(post)}
                 aria-label={`Responder a ${displayName(profile)}`}
               >
-                ↩ Responder{replyCount > 0 && <span>{replyCount}</span>}
+                <ClubsIcon name="reply" />Responder
               </button>
               {replyCount > 0 && (
                 <button
@@ -1209,7 +1101,7 @@ function ClubComposer({
       {error && <p className="clubs-form-error">{error}</p>}
       <footer>
         <label className="club-composer-tool">
-          ▧ Imagen
+          <ClubsIcon name="image" />Imagen
           <input
             ref={inputRef}
             type="file"
@@ -1217,9 +1109,9 @@ function ClubComposer({
             onChange={(event) => setImageFile(event.target.files?.[0] || null)}
           />
         </label>
-        <button type="button" onClick={() => setShowQuote((value) => !value)} aria-pressed={showQuote}>❞ Cita</button>
+        <button type="button" onClick={() => setShowQuote((value) => !value)} aria-pressed={showQuote}><ClubsIcon name="quote" />Cita</button>
         <label className={containsSpoilers ? "is-active" : ""}>
-          ◉ Spoiler
+          <ClubsIcon name="eyeOff" />Spoiler
           <input
             type="checkbox"
             checked={containsSpoilers}
@@ -1473,18 +1365,14 @@ function ClubCalendar({ club, meetings, isAdmin, onReload }) {
   return (
     <div className="club-calendar-v2">
       <header className="club-calendar-toolbar">
-        <div>
-          <span className="clubs-kicker">Fechas compartidas</span>
-          <h2>Calendario del club</h2>
-        </div>
-        {isAdmin && <button type="button" className="clubs-primary-button" onClick={() => openCreate()}>＋ Añadir evento</button>}
+        {isAdmin && <button type="button" className="clubs-primary-button" onClick={() => openCreate()}><ClubsIcon name="plus" />Añadir evento</button>}
       </header>
       <div className="club-calendar-shell">
         <section className="club-calendar-month">
           <header>
-            <button type="button" onClick={() => setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1))}>←</button>
+            <button type="button" onClick={() => setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1))} aria-label="Mes anterior"><ClubsIcon name="back" /></button>
             <h3>{monthLabel}</h3>
-            <button type="button" onClick={() => setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1))}>→</button>
+            <button type="button" onClick={() => setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1))} aria-label="Mes siguiente"><ClubsIcon name="arrow" /></button>
           </header>
           <div className="club-calendar-weekdays">{["L", "M", "X", "J", "V", "S", "D"].map((day) => <span key={day}>{day}</span>)}</div>
           <div className="club-calendar-grid">
@@ -1688,8 +1576,8 @@ function ClubSettingsPanel({ club, chapters, membership, onReload, onClose, onEx
           <>
             <section className="club-settings-section">
               <div className="club-image-settings">
-                <button type="button" onClick={() => bannerInput.current?.click()}>{uploading === "banner" ? "Subiendo…" : "▣ Cambiar portada"}</button>
-                <button type="button" onClick={() => iconInput.current?.click()}>{uploading === "icon" ? "Subiendo…" : "◉ Cambiar icono"}</button>
+                <button type="button" onClick={() => bannerInput.current?.click()}>{uploading === "banner" ? "Subiendo…" : "Cambiar portada"}</button>
+                <button type="button" onClick={() => iconInput.current?.click()}>{uploading === "icon" ? "Subiendo…" : "Cambiar icono"}</button>
                 <input ref={bannerInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(event) => upload("banner", event.target.files?.[0])} />
                 <input ref={iconInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(event) => upload("icon", event.target.files?.[0])} />
               </div>
@@ -1723,7 +1611,7 @@ function ClubSettingsPanel({ club, chapters, membership, onReload, onClose, onEx
             </section>
 
             <section className="club-settings-section club-chapter-editor-v3">
-              <header><div><span className="clubs-kicker">Mapa del libro</span><h3>Capítulos y páginas</h3></div><button type="button" onClick={addChapter}>＋ Añadir capítulo</button></header>
+              <header><div><span className="clubs-kicker">Mapa del libro</span><h3>Capítulos y páginas</h3></div><button type="button" onClick={addChapter}><ClubsIcon name="plus" />Añadir capítulo</button></header>
               <p>La página final es opcional. Si la completas, Librélula detectará automáticamente el capítulo al guardar una página.</p>
               <div className="club-chapter-editor-list">
                 {chapterRows.map((row, index) => (
@@ -1850,7 +1738,7 @@ function ClubMembersPanel({ club, membership, members, achievements = [], onRelo
                 <div className="club-member-bookmarks">
                   {memberAchievements.map((achievement) => (
                     <span key={achievement.id}>
-                      ❧ {achievement.label}
+                      <ClubsIcon name="bookmark" />{achievement.label}
                       {isAdmin && <button type="button" onClick={() => revoke(achievement)} aria-label={`Retirar ${achievement.label}`}>×</button>}
                     </span>
                   ))}
@@ -1883,7 +1771,7 @@ function ClubBookmarks({ achievements, membership }) {
       <span className="clubs-kicker">Recuerdos de esta lectura compartida</span>
       <h2>Marcapáginas del club</h2>
       <p>Los logros se convertirán en marcapáginas coleccionables. La estructura ya está preparada, pero su colección se diseñará más adelante.</p>
-      {mine.length > 0 ? <div className="club-bookmark-grid">{mine.map((item) => <article key={item.id}><span>❧</span><h3>{item.label}</h3><p>{item.description}</p></article>)}</div> : <div className="club-bookmark-placeholder"><span>❧</span><strong>Tu primer marcapáginas aparecerá aquí</strong><small>Se conservará en tu perfil mientras pertenezcas al club.</small></div>}
+      {mine.length > 0 ? <div className="club-bookmark-grid">{mine.map((item) => <article key={item.id}><span><ClubsIcon name="bookmark" /></span><h3>{item.label}</h3><p>{item.description}</p></article>)}</div> : <div className="club-bookmark-placeholder"><span><ClubsIcon name="bookmark" /></span><strong>Tu primer marcapáginas aparecerá aquí</strong><small>Se conservará en tu perfil mientras pertenezcas al club.</small></div>}
     </div>
   );
 }
@@ -2204,7 +2092,7 @@ function ClubShelf({ club, membership, library = [], members = [], onReload, onS
             </div>
             <div className="club-shelf-current-actions">
               <button type="button" className="clubs-secondary-button" onClick={() => onSelectBook?.(club.book)}>Ver ficha del libro</button>
-              {isOwner && <button type="button" className="clubs-primary-button" onClick={() => setFinishOpen(true)}>✓ Dar esta lectura por terminada</button>}
+              {isOwner && <button type="button" className="clubs-primary-button" onClick={() => setFinishOpen(true)}><ClubsIcon name="check" />Dar esta lectura por terminada</button>}
             </div>
             {!isOwner && <small>La creadora del club decide cuándo se cierra una lectura.</small>}
           </div>
@@ -2217,10 +2105,10 @@ function ClubShelf({ club, membership, library = [], members = [], onReload, onS
             <h2>Aún no tenemos libro para nuestra próxima reunión</h2>
             <p>La lectura anterior ya descansa en la estantería. Podemos decidir con calma qué historia viene después.</p>
             {canChooseNextReading
-              ? <button type="button" className="clubs-primary-button" onClick={() => setStartOpen(true)}>＋ Elegir próxima lectura</button>
+              ? <button type="button" className="clubs-primary-button" onClick={() => setStartOpen(true)}><ClubsIcon name="plus" />Elegir próxima lectura</button>
               : <small>Cuando la creadora o una moderadora elija un nuevo libro, aparecerá aquí.</small>}
           </div>
-          <div className="club-shelf-between-mark" aria-hidden="true">⌑</div>
+          <div className="club-shelf-between-mark" aria-hidden="true"><ClubsIcon name="shelf" /></div>
         </section>
       )}
 
@@ -2234,7 +2122,7 @@ function ClubShelf({ club, membership, library = [], members = [], onReload, onS
 
         {completedReadings.length === 0 ? (
           <div className="club-shelf-empty">
-            <span>⌑</span>
+            <span><ClubsIcon name="shelf" /></span>
             <h3>La primera balda está esperando</h3>
             <p>Cuando la creadora cierre la lectura actual, aparecerá aquí con las valoraciones y reseñas de quienes la compartieron.</p>
           </div>
@@ -2461,41 +2349,26 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
 
   return (
     <section className="club-inside club-inside-v2 club-inside-conversation">
-      <header className="club-conversation-topbar">
-        <button type="button" className="clubs-back-button" onClick={onBack}>← Todos mis clubes</button>
-        <div className="club-conversation-identity">
-          <ClubIcon club={club} className="club-conversation-avatar" />
-          <div>
-            <span className="clubs-kicker">{club.visibility === "private" ? "Club privado" : "Club público"}</span>
-            <h1>{club.name}</h1>
-            <p>{club.description || "Una conversación para toda la lectura"}</p>
-          </div>
-        </div>
-        <div className="club-conversation-actions">
-          <button type="button" className="is-main" onClick={() => onInvite(club)}><span aria-hidden="true">♙</span><b>Invitar</b></button>
-          <button type="button" onClick={() => openConversationPanel("about")}><span aria-hidden="true">ⓘ</span><b>Información</b></button>
-          <button type="button" onClick={() => setSettingsOpen(true)}><span aria-hidden="true">⚙</span><b>{isAdmin ? "Ajustes" : "Opciones"}</b></button>
-        </div>
-      </header>
-
-      {notice && <div className="clubs-notice is-inline">{notice}<button type="button" onClick={() => setNotice("")}>×</button></div>}
-
-      <ClubReadingNow
+      <ClubHeader
         club={club}
+        members={members}
+        isAdmin={isAdmin}
         myProgress={myProgress}
         currentChapter={currentChapter}
         collectiveProgress={collectiveProgress}
-        onOpenPanel={openConversationPanel}
-        onSelectBook={onSelectBook}
-      />
-      <ClubSectionNav
         meeting={meeting}
         nextPlanSession={nextPlanSession}
         libraryCount={library.length}
-        memberCount={members.length}
         achievementCount={achievements.filter((item) => item.user_id === membership?.user_id).length}
+        onBack={onBack}
+        onInvite={onInvite}
         onOpenPanel={openConversationPanel}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenProfile={onOpenProfile}
+        onSelectBook={onSelectBook}
       />
+
+      {notice && <div className="clubs-notice is-inline">{notice}<button type="button" onClick={() => setNotice("")}>×</button></div>}
 
       <div className="club-chat-shell">
           <ClubChatList
@@ -2523,7 +2396,7 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
                 onClick={() => setMobileChatListOpen(true)}
                 aria-label="Abrir conversaciones"
               >
-                <span aria-hidden="true">☰</span>
+                <ClubsIcon name="menu" />
                 <span>Chats</span>
               </button>
               <ChatAvatar club={club} chapterNumber={chatChannel === "chapter" ? selectedChapter : null} />
@@ -2536,7 +2409,7 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
 
             {chatChannel === "chapter" && (
               <article className="club-spoiler-mode club-chat-spoiler-mode">
-                <span>♧</span>
+                <span><ClubsIcon name="eyeOff" /></span>
                 <div>
                   <strong>Sin spoilers</strong>
                   <p>Ves los mensajes hasta el capítulo {accessibleChapter}. El club ha abierto hasta el {clubUnlockedChapter}.</p>
@@ -2548,7 +2421,7 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
             <div className="club-chat-messages" ref={messagesRef} onScroll={trackMessagesScroll} role="log" aria-live="polite" aria-label={chatTitle}>
               {rootFeed.length === 0 && (
                 <div className="club-chat-empty">
-                  <span aria-hidden="true">☕</span>
+                  <span aria-hidden="true"><ClubsIcon name="chat" /></span>
                   <h3>Aún no hay mensajes</h3>
                   <p>Abre la conversación y deja la primera idea de la mesa.</p>
                 </div>
@@ -2595,7 +2468,7 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
                 onPublished={publishClubPost}
               />
             ) : (
-              <div className="club-composer-locked">▣ Este capítulo todavía no está disponible para ti.</div>
+              <div className="club-composer-locked"><ClubsIcon name="lock" />Este capítulo todavía no está disponible para ti.</div>
             )}
           </main>
         </div>
@@ -2603,21 +2476,14 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
       {conversationPanel === "about" && (
         <ClubChatPanel
           kicker="El club"
-          title="Información de la mesa"
+          title="Sobre el club"
           onClose={() => setConversationPanel(null)}
           className="is-wide"
         >
           <ClubChatAboutContent
             club={club}
-            onOpenProfile={onOpenProfile}
-            membership={membership}
             members={members}
-            chapters={chapters}
-            collectiveProgress={collectiveProgress}
-            unlockedChapter={clubUnlockedChapter}
-            meeting={meeting}
-            nextPlanSession={nextPlanSession}
-            onOpenPanel={openConversationPanel}
+            onOpenProfile={onOpenProfile}
             onSelectBook={onSelectBook}
           />
         </ClubChatPanel>
@@ -2638,7 +2504,7 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
             />
           ) : (
             <div className="club-chat-panel-empty">
-              <span aria-hidden="true">◔</span>
+              <span aria-hidden="true"><ClubsIcon name="book" /></span>
               <h3>Primero elegid una lectura</h3>
               <p>Cuando haya un libro en la mesa podrás guardar aquí tu página y capítulo.</p>
               <button type="button" className="clubs-primary-button" onClick={() => setConversationPanel("shelf")}>Abrir estantería</button>
@@ -2716,9 +2582,6 @@ export default function ClubesLectura({
   isLoggedIn,
   onLogin,
   onSelectBook,
-  onHome,
-  onCatalog,
-  onProfile,
   onOpenProfile,
   initialClubId = null,
   onInitialClubConsumed,
@@ -2739,7 +2602,6 @@ export default function ClubesLectura({
   const [discoverQuery, setDiscoverQuery] = useState("");
   const [discoverSort, setDiscoverSort] = useState("featured");
   const [joiningClubId, setJoiningClubId] = useState(null);
-  const [renderReferenceTime] = useState(() => Date.now());
   const initialClubHandledRef = useRef(false);
 
   const loadHub = useCallback(async () => {
@@ -2789,11 +2651,6 @@ export default function ClubesLectura({
       cancelled = true;
     };
   }, [isLoggedIn]);
-
-  const selectedClub = useMemo(() => {
-    const all = [...(state.hub?.myClubs || []), ...(state.hub?.discoverClubs || [])];
-    return all.find((club) => String(club.id) === String(selectedClubId)) || all[0] || null;
-  }, [selectedClubId, state.hub]);
 
   const loadDetail = useCallback(async (clubId) => {
     setClubLoading(true);
@@ -2935,7 +2792,7 @@ export default function ClubesLectura({
     return (
       <main className="clubs-page">
         <section className="clubs-login-card">
-          <span>☾</span>
+          <span><ClubsIcon name="book" /></span>
           <h1>Clubes de lectura</h1>
           <p>Inicia sesión para leer en compañía, conversar por capítulos y avanzar sin spoilers.</p>
           <button type="button" className="clubs-primary-button" onClick={onLogin}>Iniciar sesión</button>
@@ -2945,7 +2802,7 @@ export default function ClubesLectura({
   }
 
   if (state.loading) {
-    return <main className="clubs-page"><section className="clubs-loading"><span /><p>Preparando las mesas de lectura…</p></section></main>;
+    return <main className="clubs-page"><section className="cl-skeleton" role="status" aria-label="Cargando tus clubes"><i /><i /><i /></section></main>;
   }
 
   if (state.error) {
@@ -2979,7 +2836,7 @@ export default function ClubesLectura({
           <div className="clubs-modal-backdrop" onMouseDown={() => setShareInviteClub(null)}>
             <section className="clubs-share-invite-dialog" onMouseDown={(event) => event.stopPropagation()}>
               <button type="button" className="clubs-dialog-close" onClick={() => setShareInviteClub(null)} aria-label="Cerrar">×</button>
-              <span className="clubs-share-invite-icon">✦</span>
+              <span className="clubs-share-invite-icon"><ClubsIcon name="invite" /></span>
               <span className="clubs-kicker">Invitación al club</span>
               <h2>Abre un sitio en {shareInviteClub.name}</h2>
               <p>Comparte este código con la persona que quieras invitar. Podrá pegarlo desde «Tengo un código».</p>
@@ -3000,13 +2857,6 @@ export default function ClubesLectura({
             </section>
           </div>
         )}
-        <nav className="clubs-mobile-bottom-nav" aria-label="Navegación móvil">
-          <button type="button" onClick={onHome}>⌂<span>Inicio</span></button>
-          <button type="button" onClick={onCatalog}>⌕<span>Buscar</span></button>
-          <button type="button" className="is-create" onClick={() => setCreateOpen(true)}>＋<span>Crear</span></button>
-          <button type="button" className="is-active">♟<span>Clubes</span></button>
-          <button type="button" onClick={onProfile}>♙<span>Perfil</span></button>
-        </nav>
         {createOpen && <CreateClubPanel onClose={() => setCreateOpen(false)} onCreated={async (club) => { setCreateOpen(false); await loadHub(); await enterClub({ ...club, is_member: true }); }} />}
       </main>
     );
@@ -3028,160 +2878,72 @@ export default function ClubesLectura({
   } else if (discoverSort === "newest") {
     filteredDiscover.sort((first, second) => new Date(second.created_at || 0).getTime() - new Date(first.created_at || 0).getTime());
   }
-  const nextMeetingClub = [...myClubs]
-    .filter((club) => club.next_meeting_at && new Date(club.next_meeting_at).getTime() >= renderReferenceTime)
-    .sort((first, second) => new Date(first.next_meeting_at).getTime() - new Date(second.next_meeting_at).getTime())[0] || null;
-  const nextMeeting = compactDate(nextMeetingClub?.next_meeting_at);
-  const activeReadings = myClubs.filter((club) => club.book).length;
-  const totalMembers = myClubs.reduce((sum, club) => sum + Math.max(0, Number(club.member_count) || 0), 0);
-
-  function selectClub(club) {
-    setSelectedClubId(club.id);
-    window.requestAnimationFrame(() => {
-      document.getElementById("selected-club-preview")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  }
-
   return (
     <main className="clubs-page clubs-page-hub clubs-refresh-v1">
       {notice && <div className="clubs-notice" role="status" aria-live="polite">{notice}<button type="button" aria-label="Cerrar aviso" onClick={() => setNotice("")}>×</button></div>}
-      <header className="clubs-page-heading">
+      <header className="cl-heading">
         <div>
-          <span className="clubs-kicker">La comunidad de Librélula</span>
+          <span className="clubs-kicker">Leer en compañía</span>
           <h1>Clubes de lectura</h1>
-          <p>Lee y conversa en compañía, a tu ritmo y sin perderte en el camino.</p>
         </div>
-        <div>
-          <button type="button" className="clubs-primary-button" onClick={() => setCreateOpen(true)}>♙ Crear un club</button>
-          <button type="button" className="clubs-secondary-button" onClick={() => setCodeDialogOpen(true)}>▣ Tengo un código</button>
-          <button type="button" className="clubs-secondary-button" onClick={() => document.getElementById("discover-clubs")?.scrollIntoView({ behavior: "smooth" })}>◉ Explorar</button>
+        <div className="cl-heading-actions">
+          <button type="button" className="cl-button is-ghost" onClick={() => setCodeDialogOpen(true)}><ClubsIcon name="key" />Tengo un código</button>
+          <button type="button" className="cl-button" onClick={() => setCreateOpen(true)}><ClubsIcon name="plus" />Crear club</button>
         </div>
       </header>
 
-      <section className="clubs-hub-pulse" aria-label="Resumen de tus clubes">
-        <article>
-          <span aria-hidden="true">♧</span>
-          <div><strong>{myClubs.length}</strong><small>{myClubs.length === 1 ? "club en tu círculo" : "clubes en tu círculo"}</small></div>
-        </article>
-        <article>
-          <span aria-hidden="true">▤</span>
-          <div><strong>{activeReadings}</strong><small>{activeReadings === 1 ? "lectura en marcha" : "lecturas en marcha"}</small></div>
-        </article>
-        <article>
-          <span aria-hidden="true">◎</span>
-          <div><strong>{totalMembers}</strong><small>{totalMembers === 1 ? "miembro en tus clubes" : "miembros entre tus clubes"}</small></div>
-        </article>
-        <article className="clubs-hub-pulse-next">
-          <span aria-hidden="true">◷</span>
-          <div><strong>{nextMeeting ? `${nextMeeting.day} ${nextMeeting.month}` : "Sin fecha"}</strong><small>{nextMeetingClub ? `Próxima cita · ${nextMeetingClub.name}` : "Añade una cita al club"}</small></div>
-          {nextMeetingClub && (
-            <button type="button" className="clubs-hub-pulse-link" onClick={() => enterClub(nextMeetingClub)} aria-label={`Abrir ${nextMeetingClub.name}`}>Ir ›</button>
-          )}
-        </article>
-      </section>
+      {myClubs.length > 0 ? (
+        <section className={`cl-my-clubs${myClubs.length === 1 ? " is-single" : ""}`} aria-label="Mis clubes">
+          {myClubs.map((club, index) => (
+            <ClubCard key={club.id} club={club} onEnter={enterClub} isLead={index === 0} isBusy={joiningClubId === String(club.id)} />
+          ))}
+        </section>
+      ) : (
+        <section className="cl-empty">
+          <span aria-hidden="true"><ClubsIcon name="book" /></span>
+          <h2>Tu primer club te espera</h2>
+          <p>Elige un libro, invita a quien quieras y comentadlo capítulo a capítulo, sin spoilers.</p>
+          <button type="button" className="cl-button" onClick={() => setCreateOpen(true)}><ClubsIcon name="plus" />Crear mi primer club</button>
+        </section>
+      )}
 
-      <section className="clubs-my-section">
-        <header><h2>Mis clubes</h2><span>{myClubs.length} en tu estantería social</span></header>
-        {myClubs.length > 0 ? (
-          <div className="clubs-my-grid">
-            {myClubs.map((club) => <ClubCard key={club.id} club={club} onSelect={selectClub} onEnter={enterClub} isBusy={joiningClubId === String(club.id)} isSelected={String(club.id) === String(selectedClubId)} />)}
+      <section className="cl-discover" id="discover-clubs">
+        <header>
+          <h2>Descubre clubes</h2>
+          {discover.length > 3 && (
+            <div className="cl-discover-tools">
+              <label>
+                <ClubsIcon name="search" />
+                <input type="search" value={discoverQuery} onChange={(event) => setDiscoverQuery(event.target.value)} placeholder="Club, libro o autora" aria-label="Buscar clubes públicos" />
+              </label>
+              <select value={discoverSort} onChange={(event) => setDiscoverSort(event.target.value)} aria-label="Ordenar clubes públicos">
+                <option value="featured">Destacados</option>
+                <option value="active">Más miembros</option>
+                <option value="newest">Más nuevos</option>
+              </select>
+            </div>
+          )}
+        </header>
+        {filteredDiscover.length > 0 ? (
+          <div className="cl-discover-grid">
+            {filteredDiscover.map((club) => (
+              <DiscoverClubCard key={club.id} club={club} onEnter={enterClub} onSelectBook={onSelectBook} isBusy={joiningClubId === String(club.id)} />
+            ))}
           </div>
+        ) : discover.length > 0 ? (
+          <p className="cl-discover-none">No hay clubes con esa búsqueda. <button type="button" onClick={() => { setDiscoverQuery(""); setDiscoverSort("featured"); }}>Ver todos</button></p>
         ) : (
-          <div className="clubs-empty-card clubs-empty-wide">
-            <span>☕</span><h3>Tu primera mesa está esperando</h3><p>Crea un club o únete a uno público para empezar.</p><button type="button" onClick={() => setCreateOpen(true)}>Crear mi primer club</button>
-          </div>
+          <p className="cl-discover-none">Ahora mismo no hay otros clubes públicos. Cuando alguien abra uno, aparecerá aquí.</p>
         )}
       </section>
 
-      {selectedClub && (
-        <ClubPreview club={selectedClub} onEnter={enterClub} onSelectBook={onSelectBook} isBusy={joiningClubId === String(selectedClub.id)} />
-      )}
-
-      <section className="clubs-discover" id="discover-clubs">
-        <div className="clubs-discover-main">
-          <header><div><span className="clubs-kicker">Encuentra tu próxima conversación</span><h2>Descubre nuevos clubes</h2></div><span>{filteredDiscover.length} de {discover.length} públicos</span></header>
-          {discover.length > 0 && (
-            <div className="clubs-discover-tools">
-              <label className="clubs-discover-search">
-                <span aria-hidden="true">⌕</span>
-                <input
-                  type="search"
-                  value={discoverQuery}
-                  onChange={(event) => setDiscoverQuery(event.target.value)}
-                  placeholder="Buscar por club, libro o autora…"
-                  aria-label="Buscar clubes públicos"
-                />
-                {discoverQuery && <button type="button" onClick={() => setDiscoverQuery("")} aria-label="Borrar búsqueda">×</button>}
-              </label>
-              <div className="clubs-discover-filters" role="group" aria-label="Ordenar clubes públicos">
-                {[ ["featured", "Todos"], ["active", "Más activos"], ["newest", "Más nuevos"] ].map(([id, label]) => (
-                  <button type="button" key={id} className={discoverSort === id ? "is-active" : ""} onClick={() => setDiscoverSort(id)} aria-pressed={discoverSort === id}>{label}</button>
-                ))}
-              </div>
-            </div>
-          )}
-          {filteredDiscover.length > 0 ? (
-            <div className="clubs-discover-grid">
-              {filteredDiscover.map((club) => (
-                <article key={club.id} className="clubs-discover-card" style={{ "--club-accent": club.accent_color || undefined }}>
-                  <BookCover book={club.book} onOpen={onSelectBook} />
-                  <div>
-                    <span>{club.visibility === "public" ? "◌ Club público" : "▣ Club privado"}</span>
-                    <h3>{club.name}</h3>
-                    {club.description && <p className="clubs-discover-description">{club.description}</p>}
-                    <p>Leyendo ahora</p>
-                    <strong>{club.book?.title || "Próxima lectura por elegir"}</strong>
-                    {club.book?.author && <em className="clubs-discover-author">{club.book.author}</em>}
-                    <span className="clubs-discover-chips">
-                      <b>♧ {Math.max(0, Number(club.member_count) || 0)} {Number(club.member_count) === 1 ? "miembro" : "miembros"}</b>
-                      {compactDate(club.next_meeting_at) && <b>◷ {compactDate(club.next_meeting_at).weekday} · {compactDate(club.next_meeting_at).time}</b>}
-                    </span>
-                  </div>
-                  <div className="clubs-discover-actions">
-                    <button type="button" className="clubs-discover-more" onClick={() => selectClub(club)}>Ver más</button>
-                    <button type="button" className="clubs-discover-join" onClick={() => enterClub(club)} disabled={joiningClubId === String(club.id)}>{joiningClubId === String(club.id) ? "Entrando…" : "Unirme"}</button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : discover.length > 0 ? (
-            <div className="clubs-empty-card"><span>⌕</span><h3>No encontramos ese club</h3><p>Prueba con otro nombre, libro o autora.</p><button type="button" onClick={() => { setDiscoverQuery(""); setDiscoverSort("featured"); }}>Limpiar filtros</button></div>
-          ) : (
-            <div className="clubs-empty-card"><span>❧</span><h3>No hay clubes públicos todavía</h3><p>El primero puede ser el tuyo.</p></div>
-          )}
-        </div>
-
-        <aside className="clubs-recommended">
-          <span className="clubs-kicker">{discover.length ? "Los más animados ahora" : "Una pequeña selección"}</span>
-          <h2>Para empezar</h2>
-          {(discover.length
-            ? [...discover].sort((first, second) => (Number(second.member_count) || 0) - (Number(first.member_count) || 0)).slice(0, 4)
-            : myClubs.slice(0, 4)).map((club) => (
-            <article className="clubs-recommended-row" key={club.id}>
-              <BookCover book={club.book} onOpen={onSelectBook} />
-              <button type="button" onClick={() => selectClub(club)}>
-                <span><strong>{club.name}</strong><small>{club.member_count} miembros</small></span><i>→</i>
-              </button>
-            </article>
-          ))}
-          {discover.length === 0 && myClubs.length === 0 && <p>Cuando haya clubes, aparecerán aquí los más cercanos a tus gustos.</p>}
-        </aside>
-      </section>
-
-      <nav className="clubs-mobile-bottom-nav" aria-label="Navegación móvil">
-        <button type="button" onClick={onHome}>⌂<span>Inicio</span></button>
-        <button type="button" onClick={onCatalog}>⌕<span>Buscar</span></button>
-        <button type="button" className="is-create" onClick={() => setCreateOpen(true)}>＋<span>Crear</span></button>
-        <button type="button" className="is-active">♟<span>Clubes</span></button>
-        <button type="button" onClick={onProfile}>♙<span>Perfil</span></button>
-      </nav>
 
       {createOpen && <CreateClubPanel onClose={() => setCreateOpen(false)} onCreated={async (club) => { setCreateOpen(false); await loadHub(); setSelectedClubId(club.id); const detail = await loadDetail(club.id); if (detail) { setClubData(detail); setInsideClub(true); } }} />}
 
       {inviteClub && (
         <div className="clubs-modal-backdrop" onMouseDown={() => setInviteClub(null)}>
           <section className="clubs-invite-dialog" role="dialog" aria-modal="true" aria-labelledby="private-club-title" onMouseDown={(event) => event.stopPropagation()}>
-            <span>▣</span><h2 id="private-club-title">Este club es privado</h2><p>Introduce el código que te ha enviado una persona del club.</p>
+            <span><ClubsIcon name="lock" /></span><h2 id="private-club-title">Este club es privado</h2><p>Introduce el código que te ha enviado una persona del club.</p>
             <form className="clubs-invite-form" onSubmit={(event) => { event.preventDefault(); joinPrivate(); }}>
               <input value={inviteCode} onChange={(event) => setInviteCode(event.target.value.toUpperCase())} placeholder="CÓDIGO DE INVITACIÓN" aria-label="Código de invitación" autoComplete="off" autoCapitalize="characters" spellCheck={false} autoFocus />
               <div><button type="button" onClick={() => setInviteClub(null)}>Cancelar</button><button type="submit" className="clubs-primary-button" disabled={!inviteCode.trim()}>Entrar</button></div>
@@ -3193,7 +2955,7 @@ export default function ClubesLectura({
       {codeDialogOpen && (
         <div className="clubs-modal-backdrop" onMouseDown={() => setCodeDialogOpen(false)}>
           <section className="clubs-invite-dialog" role="dialog" aria-modal="true" aria-labelledby="invite-club-title" onMouseDown={(event) => event.stopPropagation()}>
-            <span>✦</span><h2 id="invite-club-title">Entrar con una invitación</h2><p>Pega el código del club privado que te han compartido.</p>
+            <span><ClubsIcon name="key" /></span><h2 id="invite-club-title">Entrar con una invitación</h2><p>Pega el código del club privado que te han compartido.</p>
             <form className="clubs-invite-form" onSubmit={(event) => { event.preventDefault(); joinByCode(); }}>
               <input value={inviteCode} onChange={(event) => setInviteCode(event.target.value.toUpperCase())} placeholder="CÓDIGO DE INVITACIÓN" aria-label="Código de invitación" autoComplete="off" autoCapitalize="characters" spellCheck={false} autoFocus />
               <div><button type="button" onClick={() => setCodeDialogOpen(false)}>Cancelar</button><button type="submit" className="clubs-primary-button" disabled={!inviteCode.trim()}>Entrar</button></div>

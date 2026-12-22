@@ -33,6 +33,7 @@ vm.runInNewContext(compiled, {
   require(id) {
     if (id === "react") return hooks;
     if (id.endsWith("ProfileLink.js")) return ProfileLink;
+    if (id === "./ClubsIcon.jsx") return () => null;
     if (id === "./api.js") return { publicUrl: (path) => `/${path}` };
     if (id.endsWith(".css") || id === "./lib/clubsApi.js") return {};
     return require(id);
