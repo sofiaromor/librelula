@@ -13,13 +13,24 @@ class PackagingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
             root = Path(directory).resolve()
             fixtures = {
-                "rust/vercel/Cargo.toml": '[dependencies]\nlibrelula-web = { path = ".." }\n',
-                "rust/vercel/Cargo.lock": "# test lock\n",
-                "rust/vercel/api/catalog.rs": "// test handler\n",
+                "Cargo.toml": '[dependencies]\nlibrelula-web = { path = "rust" }\n',
+                "Cargo.lock": "# test lock\n",
+                "api/catalog.rs": "// test handler\n",
+                "vercel.json": (Path(__file__).resolve().parents[2] / "vercel.json").read_text(encoding="utf-8"),
                 "rust/Cargo.toml": "# test library\n",
                 "rust/src/lib.rs": "// test library\n",
                 "rust/src/main.rs": "// test binary\n",
                 "rust/src/original_catalog.rs": "// test catalog\n",
+                "rust/src/session.rs": "// test session\n",
+                "rust/src/library_writes.rs": "// test writes\n",
+                "rust/src/reviews.rs": "// test reviews\n",
+                "rust/src/review_read.rs": "// test review read\n",
+                "rust/src/clubs.rs": "// test clubs\n",
+                "rust/src/clubs_hub.rs": "// test clubs hub\n",
+                "rust/src/club_detail.rs": "// test club detail\n",
+                "rust/src/club_writes.rs": "// test club writes\n",
+                "rust/src/club_admin.rs": "// test club admin\n",
+                "rust/src/club_readings.rs": "// test club readings\n",
                 "rust/src/ui.rs": "// test ui\n",
                 "rust/static/app.css": "/* test */\n",
                 "images/icon.png": "test image bytes",
@@ -51,10 +62,25 @@ class PackagingTests(unittest.TestCase):
             self.assertFalse(any(path.name.startswith(".env") or path.suffix == ".exe" for path in output.rglob("*")))
             self.assertIn('path = "rust"', (output / "Cargo.toml").read_text(encoding="utf-8"))
             self.assertEqual(manifest["vercel_config"]["outputDirectory"], "public")
+            self.assertEqual(manifest["vercel_config"]["regions"], ["dub1"])
             rewrites = {rule["source"]: rule["destination"] for rule in manifest["vercel_config"]["rewrites"]}
             self.assertEqual(rewrites, {
                 "/api/catalog/books": "/api/catalog",
                 "/api/catalog/filters": "/api/catalog",
+                "/api/me": "/api/catalog",
+                "/api/me/library": "/api/catalog",
+                "/api/me/library/:book_id/:field": "/api/catalog",
+                "/api/me/library/:book_id": "/api/catalog",
+                "/api/me/reviews/:book_id": "/api/catalog",
+                "/api/books/:book_id/reviews": "/api/catalog",
+                "/api/clubs/public": "/api/catalog",
+                "/api/me/clubs": "/api/catalog",
+                "/api/me/clubs/:club_id": "/api/catalog",
+                "/api/me/clubs/:club_id/:action": "/api/catalog",
+                "/api/me/club-posts/:post_id/:action": "/api/catalog",
+                "/api/me/clubs/:club_id/members/:user_id": "/api/catalog",
+                "/api/me/club-meetings/:meeting_id": "/api/catalog",
+                "/api/me/club-bookmarks/:bookmark_id": "/api/catalog",
                 "/health": "/api/catalog",
                 "/librelula/images/covers/:path*": "/images/covers/:path*",
             })

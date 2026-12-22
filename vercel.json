@@ -1,12 +1,89 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "installCommand": "npm --prefix frontend ci",
-  "buildCommand": "npm --prefix frontend run build",
+  "buildCommand": "VITE_RUST_LIBRARY=true VITE_RUST_REVIEWS=true VITE_RUST_CLUBS=true VITE_RUST_CATALOG_BOOKS=true VITE_RUST_CATALOG_FILTERS=true npm --prefix frontend run build",
   "outputDirectory": "catalogo",
+  "regions": [
+    "dub1"
+  ],
+  "functions": {
+    "api/catalog.rs": {
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
     {
       "source": "/librelula/images/covers/:path*",
       "destination": "/images/covers/:path*"
+    },
+    {
+      "source": "/api/catalog/books",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/catalog/filters",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/library",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/library/:book_id/:field",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/library/:book_id",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/reviews/:book_id",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/books/:book_id/reviews",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/clubs/public",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/clubs",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/clubs/:club_id",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/clubs/:club_id/:action",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/club-posts/:post_id/:action",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/clubs/:club_id/members/:user_id",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/club-meetings/:meeting_id",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/club-bookmarks/:bookmark_id",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/catalog"
     }
   ],
   "redirects": [

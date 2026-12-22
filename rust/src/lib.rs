@@ -3,12 +3,22 @@ use axum::{
     extract::{Query, State},
     http::StatusCode,
     response::Html,
-    routing::get,
+    routing::{delete, get, post, put},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+mod club_admin;
+mod club_detail;
+mod club_readings;
+mod club_writes;
+mod clubs;
+mod clubs_hub;
+mod library_writes;
 mod original_catalog;
+mod review_read;
+mod reviews;
+mod session;
 mod ui;
 
 pub fn original_site_app(
@@ -58,6 +68,7 @@ async fn original_entry_redirect(uri: axum::http::Uri) -> axum::response::Redire
 pub struct CatalogClient {
     client: reqwest::Client,
     endpoint: String,
+    rest_base: String,
     filters_endpoint: String,
     publishable_key: String,
 }
@@ -73,6 +84,7 @@ impl CatalogClient {
                 "{}/rest/v1/rpc/catalog_books_page",
                 base_url.trim_end_matches('/')
             ),
+            rest_base: base_url.trim_end_matches('/').to_owned(),
             publishable_key: publishable_key.to_owned(),
             filters_endpoint: format!(
                 "{}/rest/v1/rpc/catalog_filter_options",
@@ -122,6 +134,97 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
         .route("/api/books", get(books))
         .route("/api/catalog/books", get(original_catalog::books))
         .route("/api/catalog/filters", get(catalog_filters))
+        .route("/api/me", get(session::me))
+        .route(
+            "/api/books/{book_id}/reviews",
+            get(review_read::book_reviews),
+        )
+        .route("/api/me/library", get(session::my_library))
+        .route("/api/me/library/{book_id}", delete(reviews::remove_book))
+        .route(
+            "/api/me/reviews/{book_id}",
+            put(reviews::save_review).delete(reviews::delete_review),
+        )
+        .route(
+            "/api/me/library/{book_id}/status",
+            put(library_writes::save_status),
+        )
+        .route(
+            "/api/me/library/{book_id}/progress",
+            put(library_writes::save_progress),
+        )
+        .route(
+            "/api/me/library/{book_id}/score",
+            put(library_writes::save_score),
+        )
+        .route("/api/clubs/public", get(clubs::public_clubs))
+        .route(
+            "/api/me/clubs",
+            get(clubs_hub::clubs_hub).post(club_readings::create_club),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/start-reading",
+            post(club_readings::start_reading),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/finish-reading",
+            post(club_readings::finish_reading),
+        )
+        .route("/api/me/clubs/join", post(club_writes::join_by_code))
+        .route(
+            "/api/me/clubs/{club_id}",
+            get(club_detail::club_detail).delete(club_admin::delete_club),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/settings",
+            put(club_admin::save_settings),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/chapters",
+            put(club_admin::save_chapters),
+        )
+        .route("/api/me/clubs/{club_id}/plan", put(club_admin::save_plan))
+        .route(
+            "/api/me/clubs/{club_id}/meetings",
+            post(club_admin::create_meeting),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/bookmarks",
+            post(club_admin::award_bookmark),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/members/{user_id}",
+            put(club_admin::set_role).delete(club_admin::remove_member),
+        )
+        .route(
+            "/api/me/club-meetings/{meeting_id}",
+            put(club_admin::update_meeting).delete(club_admin::delete_meeting),
+        )
+        .route(
+            "/api/me/club-bookmarks/{bookmark_id}",
+            delete(club_admin::revoke_bookmark),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/membership",
+            put(club_writes::join).delete(club_writes::leave),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/progress",
+            put(club_writes::progress),
+        )
+        .route("/api/me/clubs/{club_id}/read", put(club_writes::mark_read))
+        .route(
+            "/api/me/clubs/{club_id}/posts",
+            post(club_writes::create_post),
+        )
+        .route(
+            "/api/me/club-posts/{post_id}/reaction",
+            post(club_writes::toggle_reaction),
+        )
+        .route(
+            "/api/me/club-posts/{post_id}/moderation",
+            put(club_writes::moderate),
+        )
         .route(
             "/health",
             get(|| async { Json(json!({"status": "ok", "service": "librelula-rust"})) }),
@@ -188,7 +291,7 @@ pub struct CatalogPage {
     pub total_pages: u64,
 }
 
-type ApiError = (StatusCode, Json<Value>);
+pub(crate) type ApiError = (StatusCode, Json<Value>);
 
 #[derive(Deserialize, Serialize)]
 struct FilterOptions {
@@ -234,7 +337,7 @@ async fn catalog_filters(
     ))
 }
 
-fn api_error(status: StatusCode, message: &str) -> ApiError {
+pub(crate) fn api_error(status: StatusCode, message: &str) -> ApiError {
     (status, Json(json!({"error": message})))
 }
 

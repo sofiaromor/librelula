@@ -1,3 +1,4 @@
+# Función de Vercel (api/catalog.rs). La API vive en rust/.
 [package]
 name = "librelula-vercel"
 version = "0.1.0"
@@ -5,7 +6,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-librelula-web = { path = ".." }
+librelula-web = { path = "rust" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 tower = "0.5"
 vercel_runtime = { version = "=2.4.1", features = ["axum"] }

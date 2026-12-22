@@ -12,11 +12,12 @@ import stat
 
 
 SOURCE_FILES = (
-    ("rust/vercel/Cargo.lock", "Cargo.lock"),
-    ("rust/vercel/api/catalog.rs", "api/catalog.rs"),
+    ("Cargo.lock", "Cargo.lock"),
+    ("Cargo.toml", "Cargo.toml"),
+    ("api/catalog.rs", "api/catalog.rs"),
     ("rust/Cargo.toml", "rust/Cargo.toml"),
     *((name, name) for name in (
-        "rust/src/lib.rs", "rust/src/main.rs", "rust/src/original_catalog.rs",
+        "rust/src/lib.rs", "rust/src/main.rs", "rust/src/session.rs", "rust/src/library_writes.rs", "rust/src/reviews.rs", "rust/src/review_read.rs", "rust/src/clubs.rs", "rust/src/clubs_hub.rs", "rust/src/club_detail.rs", "rust/src/club_writes.rs", "rust/src/club_admin.rs", "rust/src/club_readings.rs", "rust/src/original_catalog.rs",
         "rust/src/ui.rs", "rust/static/app.css",
     )),
 )
@@ -64,23 +65,16 @@ def prepare(root, build, output, allowlist):
     if output.exists():
         raise FileExistsError("Use a new staging directory; never replace a submitted job")
     files = approved_public_files(root, build, allowlist)
-    cargo = file_bytes(root / "rust/vercel/Cargo.toml").decode("utf-8")
-    if cargo.count('path = ".."') != 1:
-        raise ValueError("Unexpected native adapter dependency layout")
+    site = json.loads(file_bytes(root / "vercel.json"))
     config = {
         "$schema": "https://openapi.vercel.sh/vercel.json",
         "framework": None,
         "installCommand": "",
         "buildCommand": "",
         "outputDirectory": "public",
-        "functions": {"api/catalog.rs": {"maxDuration": 30}},
-        "rewrites": [
-            {"source": "/librelula/images/covers/:path*", "destination": "/images/covers/:path*"},
-            *({"source": path, "destination": "/api/catalog"} for path in ["/api/catalog/books", "/api/catalog/filters", "/health"]),
-        ],
-        "redirects": [{"source": path, "destination": "/", "permanent": False} for path in ["/index.php", "/librelula/index.php"]],
+        # Región, función y rutas: las mismas que la web pública.
+        **{key: site[key] for key in ("regions", "functions", "rewrites", "redirects")},
     }
-    files["Cargo.toml"] = cargo.replace('path = ".."', 'path = "rust"').encode()
     files.update({target: file_bytes(root / source) for source, target in SOURCE_FILES})
     files["vercel.json"] = json.dumps(config, indent=2).encode()
     output.mkdir(parents=True)
