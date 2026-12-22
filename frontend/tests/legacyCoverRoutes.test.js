@@ -14,6 +14,11 @@ test("legacy stored cover URLs resolve to the existing public covers directory",
 
 test("cover compatibility is scoped and retains the existing PHP entry redirects", () => {
   for (const rule of config.rewrites || []) {
+    if (rule.destination === "/api/catalog") {
+      // Servicios de Rust: solo rutas propias de la API, nunca páginas ni imágenes.
+      assert.match(rule.source, /^\/(?:api\/(?:catalog|me|books|clubs)(?:\/|$)|health$)/);
+      continue;
+    }
     assert.equal(rule.source, "/librelula/images/covers/:path*");
     assert.equal(rule.destination, "/images/covers/:path*");
   }

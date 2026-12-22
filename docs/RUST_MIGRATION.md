@@ -84,6 +84,14 @@ Primer servicio funcional migrado a Rust: `GET /api/catalog/filters`, con activa
 
 Detalles y reproducción en `rust/README.md`. La migración funcional completa a Rust, QA privado/exhaustivo y despliegue del backend Rust continúan pendientes. Después se publicó la función de enlaces a perfiles en la web original `https://librelula.vercel.app`, con autorización explícita de producción: despliegue `dpl_8kkfEr1ytAmEpUPHwBMDkZnDsvtM`, Ready, 68/68 assets verificados y redirects legados conservados. Véase `docs/PROFILE_LINKS_RELEASE.md`. No se editaron libros ni se cambiaron planes. No se hicieron commits ni pushes: evitar que un futuro despliegue Git sobrescriba el cambio sin sincronizar antes el código por un flujo autorizado.
 
+## Rust en la web pública
+
+Autorizado por la propietaria el 22 de diciembre de 2026.
+- La compilación de Vercel desde Git incluye la función Rust: `vercel.json`, `Cargo.toml`, `Cargo.lock` y `api/catalog.rs`, en la raíz. `API/` (en mayúsculas) es el PHP antiguo, otra carpeta en Linux.
+- La función corre en Dublín (`dub1`), junto a la base de datos. Las rutas viven solo en `vercel.json`; `prepare_vercel.py` las lee de ahí. Una ruta nueva en Rust necesita su línea en ese archivo.
+- Los cinco interruptores `VITE_RUST_*` se encienden en `buildCommand`.
+- Vuelta atrás inmediata: `vercel rollback` a un despliegue anterior. Vuelta atrás desde Git: quitar los interruptores de `buildCommand`; el frontend vuelve a consultar Supabase directamente.
+
 ## Autenticación y biblioteca personal (paso 4, iniciado)
 
 `rust/src/session.rs` añade `GET /api/me` y `GET /api/me/library`. La API no tiene permisos propios: reenvía a Supabase el token de acceso de la sesión que trae cada petición (`Authorization: Bearer`) junto con la clave publicable, de modo que RLS decide qué ve cada persona.

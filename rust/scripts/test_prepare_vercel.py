@@ -13,9 +13,10 @@ class PackagingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
             root = Path(directory).resolve()
             fixtures = {
-                "rust/vercel/Cargo.toml": '[dependencies]\nlibrelula-web = { path = ".." }\n',
-                "rust/vercel/Cargo.lock": "# test lock\n",
-                "rust/vercel/api/catalog.rs": "// test handler\n",
+                "Cargo.toml": '[dependencies]\nlibrelula-web = { path = "rust" }\n',
+                "Cargo.lock": "# test lock\n",
+                "api/catalog.rs": "// test handler\n",
+                "vercel.json": (Path(__file__).resolve().parents[2] / "vercel.json").read_text(encoding="utf-8"),
                 "rust/Cargo.toml": "# test library\n",
                 "rust/src/lib.rs": "// test library\n",
                 "rust/src/main.rs": "// test binary\n",
@@ -61,6 +62,7 @@ class PackagingTests(unittest.TestCase):
             self.assertFalse(any(path.name.startswith(".env") or path.suffix == ".exe" for path in output.rglob("*")))
             self.assertIn('path = "rust"', (output / "Cargo.toml").read_text(encoding="utf-8"))
             self.assertEqual(manifest["vercel_config"]["outputDirectory"], "public")
+            self.assertEqual(manifest["vercel_config"]["regions"], ["dub1"])
             rewrites = {rule["source"]: rule["destination"] for rule in manifest["vercel_config"]["rewrites"]}
             self.assertEqual(rewrites, {
                 "/api/catalog/books": "/api/catalog",
