@@ -22,7 +22,7 @@ use crate::{
 const MAX_CHAPTERS: usize = 160;
 const MAX_RULES: usize = 12;
 const MAX_PAGE: i64 = 100_000;
-const MEETINGS: &str = "/rest/v1/reading_club_meetings";
+pub(crate) const MEETINGS: &str = "/rest/v1/reading_club_meetings";
 const EVENT_TYPES: [&str; 5] = ["meeting", "reading", "debate", "deadline", "other"];
 
 type Reply = Result<Response, ApiError>;
@@ -33,7 +33,7 @@ fn done() -> Reply {
 }
 
 /// Texto recortado con un tope, para no reenviar cuerpos desmesurados.
-fn limited<'a>(body: &'a Value, key: &str, max: usize) -> Result<&'a str, Failure> {
+pub(crate) fn limited<'a>(body: &'a Value, key: &str, max: usize) -> Result<&'a str, Failure> {
     let value = text(body, key);
     if too_long(value, max) {
         return Err(Failure::Invalid("Hay un texto demasiado largo."));
@@ -42,7 +42,7 @@ fn limited<'a>(body: &'a Value, key: &str, max: usize) -> Result<&'a str, Failur
 }
 
 /// Fecha ISO opcional. Aquí solo se filtra la forma: PostgreSQL la interpreta.
-fn date<'a>(body: &'a Value, key: &str) -> Result<Option<&'a str>, Failure> {
+pub(crate) fn date<'a>(body: &'a Value, key: &str) -> Result<Option<&'a str>, Failure> {
     let value = text(body, key);
     if value.is_empty() {
         return Ok(None);

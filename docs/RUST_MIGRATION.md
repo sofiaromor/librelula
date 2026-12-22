@@ -156,4 +156,10 @@ Quinto servicio: la gestión del club (`rust/src/club_admin.rs`).
 - Diferencias con la web: editar o borrar una cita sin permiso es un error 404, no un falso «guardado»; la visibilidad debe ser explícita; más de 160 capítulos se rechazan en vez de recortarse.
 - Usa el mismo interruptor `VITE_RUST_CLUBS`.
 
-Pendiente en clubes: crear clubes, y cerrar o empezar lecturas.
+Sexto servicio: crear clubes y cambiar su lectura (`rust/src/club_readings.rs`).
+- `POST /api/me/clubs`, `POST /api/me/clubs/{club_id}/start-reading` y `POST /api/me/clubs/{club_id}/finish-reading`.
+- Si no se pueden preparar los capítulos de un club nuevo, se borra para no dejarlo a medias, como en la web.
+- Diferencias con la web: el nombre se limita a 80 caracteres antes de llegar a la base de datos y la visibilidad debe ser explícita.
+- Usa el mismo interruptor `VITE_RUST_CLUBS`.
+
+En clubes solo siguen yendo directos a Supabase la subida de imágenes a Storage y el buscador de libros al crear un club o elegir lectura.

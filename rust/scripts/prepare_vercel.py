@@ -16,7 +16,7 @@ SOURCE_FILES = (
     ("rust/vercel/api/catalog.rs", "api/catalog.rs"),
     ("rust/Cargo.toml", "rust/Cargo.toml"),
     *((name, name) for name in (
-        "rust/src/lib.rs", "rust/src/main.rs", "rust/src/session.rs", "rust/src/library_writes.rs", "rust/src/reviews.rs", "rust/src/review_read.rs", "rust/src/clubs.rs", "rust/src/clubs_hub.rs", "rust/src/club_detail.rs", "rust/src/club_writes.rs", "rust/src/club_admin.rs", "rust/src/original_catalog.rs",
+        "rust/src/lib.rs", "rust/src/main.rs", "rust/src/session.rs", "rust/src/library_writes.rs", "rust/src/reviews.rs", "rust/src/review_read.rs", "rust/src/clubs.rs", "rust/src/clubs_hub.rs", "rust/src/club_detail.rs", "rust/src/club_writes.rs", "rust/src/club_admin.rs", "rust/src/club_readings.rs", "rust/src/original_catalog.rs",
         "rust/src/ui.rs", "rust/static/app.css",
     )),
 )

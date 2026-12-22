@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
 import {
+  createRustClub, finishRustClubReading, startRustClubReading,
   awardRustClubBookmark, createRustClubMeeting, deleteRustClub, deleteRustClubMeeting, removeRustClubMember,
   replaceRustClubChapters, revokeRustClubBookmark, saveRustClubPlan, saveRustClubSettings, setRustClubMemberRole,
   updateRustClubMeeting,
@@ -391,6 +392,9 @@ export async function createReadingClub({
   chapterCount = 10,
   nextMeetingAt = null,
 }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") {
+    return createRustClub({ name, description, visibility, bookId, chapterCount, nextMeetingAt });
+  }
   const profile = await currentProfile();
   const cleanName = String(name || "").trim();
   const safeChapters = Math.min(80, Math.max(1, Number.parseInt(chapterCount, 10) || 10));
@@ -491,6 +495,7 @@ export async function updateClubProgress(clubId, currentChapter, currentPage, pr
 }
 
 export async function finishClubReading({ clubId, nextBookId = null, chapterCount = 10 }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return finishRustClubReading(clubId, { nextBookId, chapterCount });
   const cleanBookId = String(nextBookId || "").trim() || null;
   const safeChapters = Math.min(160, Math.max(1, Number.parseInt(chapterCount, 10) || 10));
   const chapters = cleanBookId
@@ -514,6 +519,7 @@ export async function finishClubReading({ clubId, nextBookId = null, chapterCoun
 }
 
 export async function startClubReading({ clubId, bookId, chapterCount = 10 }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return startRustClubReading(clubId, { bookId, chapterCount });
   const cleanBookId = String(bookId || "").trim();
   const safeChapters = Math.min(160, Math.max(1, Number.parseInt(chapterCount, 10) || 10));
 

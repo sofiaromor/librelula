@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 mod club_admin;
 mod club_detail;
+mod club_readings;
 mod club_writes;
 mod clubs;
 mod clubs_hub;
@@ -157,7 +158,18 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
             put(library_writes::save_score),
         )
         .route("/api/clubs/public", get(clubs::public_clubs))
-        .route("/api/me/clubs", get(clubs_hub::clubs_hub))
+        .route(
+            "/api/me/clubs",
+            get(clubs_hub::clubs_hub).post(club_readings::create_club),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/start-reading",
+            post(club_readings::start_reading),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/finish-reading",
+            post(club_readings::finish_reading),
+        )
         .route("/api/me/clubs/join", post(club_writes::join_by_code))
         .route(
             "/api/me/clubs/{club_id}",
