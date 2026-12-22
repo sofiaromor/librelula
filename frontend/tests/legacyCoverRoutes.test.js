@@ -26,3 +26,15 @@ test("cover compatibility is scoped and retains the existing PHP entry redirects
     assert.ok(config.redirects.some((rule) => rule.source === source && rule.destination === "/" && rule.permanent === false));
   }
 });
+
+test("the published build enables every Rust switch within Vercel limits", () => {
+  // Vercel rechaza el despliegue entero si buildCommand pasa de 256 caracteres.
+  assert.ok(config.buildCommand.length <= 256);
+  assert.match(config.buildCommand, /run build:vercel$/);
+  const read = (path) => fs.readFileSync(new URL(path, import.meta.url), "utf8");
+  const enabled = new Set([...read("../build.vercel.js").matchAll(/^ *"(VITE_RUST_[A-Z_]+)",/gm)].map((match) => match[1]));
+  const lib = new URL("../src/lib/", import.meta.url);
+  const used = fs.readdirSync(lib).filter((name) => /\.(js|ts)$/.test(name))
+    .flatMap((name) => [...fs.readFileSync(new URL(name, lib), "utf8").matchAll(/import\.meta\.env\.(VITE_RUST_[A-Z_]+)/g)].map((match) => match[1]));
+  assert.deepEqual([...new Set(used)].filter((flag) => !enabled.has(flag)), []);
+});

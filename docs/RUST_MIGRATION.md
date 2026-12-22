@@ -89,8 +89,8 @@ Detalles y reproducción en `rust/README.md`. La migración funcional completa a
 Autorizado por la propietaria el 22 de diciembre de 2026.
 - La compilación de Vercel desde Git incluye la función Rust: `vercel.json`, `Cargo.toml`, `Cargo.lock` y `api/catalog.rs`, en la raíz. `API/` (en mayúsculas) es el PHP antiguo, otra carpeta en Linux.
 - La función corre en Dublín (`dub1`), junto a la base de datos. Las rutas viven solo en `vercel.json`; `prepare_vercel.py` las lee de ahí. Una ruta nueva en Rust necesita su línea en ese archivo.
-- Los cinco interruptores `VITE_RUST_*` se encienden en `buildCommand`.
-- Vuelta atrás inmediata: `vercel rollback` a un despliegue anterior. Vuelta atrás desde Git: quitar los interruptores de `buildCommand`; el frontend vuelve a consultar Supabase directamente.
+- Los interruptores `VITE_RUST_*` se encienden en `frontend/build.vercel.js`, que usa `npm run build:vercel` (Vercel limita `buildCommand` a 256 caracteres).
+- Vuelta atrás inmediata: `vercel rollback` a un despliegue anterior. Vuelta atrás desde Git: quitar los interruptores de `frontend/build.vercel.js`; el frontend vuelve a consultar Supabase directamente.
 
 ## Autenticación y biblioteca personal (paso 4, iniciado)
 
