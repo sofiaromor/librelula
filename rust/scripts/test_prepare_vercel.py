@@ -29,6 +29,7 @@ class PackagingTests(unittest.TestCase):
                 "rust/src/club_detail.rs": "// test club detail\n",
                 "rust/src/club_writes.rs": "// test club writes\n",
                 "rust/src/club_admin.rs": "// test club admin\n",
+                "rust/src/club_readings.rs": "// test club readings\n",
                 "rust/src/ui.rs": "// test ui\n",
                 "rust/static/app.css": "/* test */\n",
                 "images/icon.png": "test image bytes",

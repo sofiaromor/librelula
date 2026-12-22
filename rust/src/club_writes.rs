@@ -32,6 +32,34 @@ type Reply = Result<Response, ApiError>;
 
 /// `raise exception` de las funciones SQL de clubes y su código HTTP.
 const MESSAGES: &[(&str, StatusCode)] = &[
+    (
+        "Solo la creadora puede cerrar una lectura.",
+        StatusCode::FORBIDDEN,
+    ),
+    (
+        "Solo la creadora o una moderadora puede empezar la nueva lectura.",
+        StatusCode::FORBIDDEN,
+    ),
+    (
+        "El club no tiene una lectura activa.",
+        StatusCode::BAD_REQUEST,
+    ),
+    (
+        "El club ya tiene una lectura activa.",
+        StatusCode::BAD_REQUEST,
+    ),
+    (
+        "Elige un libro distinto para la siguiente lectura.",
+        StatusCode::BAD_REQUEST,
+    ),
+    (
+        "El siguiente libro no existe en el catálogo.",
+        StatusCode::BAD_REQUEST,
+    ),
+    (
+        "Elige un libro válido del catálogo.",
+        StatusCode::BAD_REQUEST,
+    ),
     ("Debes iniciar sesión.", StatusCode::UNAUTHORIZED),
     (
         "Debes iniciar sesión para unirte a un club.",

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  createRustClub, finishRustClubReading, startRustClubReading,
   awardRustClubBookmark, createRustClubMeeting, deleteRustClub, deleteRustClubMeeting, removeRustClubMember,
   replaceRustClubChapters, revokeRustClubBookmark, saveRustClubPlan, saveRustClubSettings, setRustClubMemberRole,
   updateRustClubMeeting,
@@ -212,4 +213,21 @@ test("club management uses the expected routes, bodies and results", async () =>
   assert.deepEqual(bodies[0], { title: "Cita", starts_at: "2027-01-01T10:00:00Z", ends_at: null, location: "", description: "", event_type: "debate" });
   assert.equal(bodies[5].visibility, "private");
   assert.equal(bodies[7].next_unlock_at, null);
+});
+
+test("creating a club and changing its reading keep the original results", async () => {
+  const calls = [];
+  const fetchImpl = fakeFetch({
+    "POST /api/me/clubs": [200, { ok: true, club: { id: 7, name: "Mesa" } }],
+    "POST /api/me/clubs/7/start-reading": [200, { ok: true, reading_id: 31 }],
+    "POST /api/me/clubs/7/finish-reading": [200, { ok: true, reading_id: 32 }],
+  }, calls);
+  const options = { getToken: async () => TOKEN, fetchImpl };
+  const club = { name: "Mesa", visibility: "private", bookId: "b", chapterCount: 12 };
+  assert.deepEqual(await createRustClub(club, options), { id: 7, name: "Mesa" });
+  assert.equal(await startRustClubReading(7, { bookId: "b", chapterCount: 5 }, options), 31);
+  assert.equal(await finishRustClubReading(7, { nextBookId: "", chapterCount: 5 }, options), 32);
+  const bodies = calls.map((item) => JSON.parse(item.body));
+  assert.deepEqual(bodies[0], { name: "Mesa", visibility: "private", book_id: "b", chapter_count: 12, next_meeting_at: null });
+  assert.equal(bodies[2].next_book_id, null);
 });

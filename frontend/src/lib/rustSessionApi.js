@@ -27,7 +27,7 @@ async function call(path, {
   getToken = currentAccessToken, fetchImpl = globalThis.fetch,
 } = {}) {
   const token = await getToken();
-  if (!token && requireSession) throw failure("Inicia sesión para usar tu biblioteca.", 401);
+  if (!token && requireSession) throw failure("Inicia sesión para continuar.", 401);
   const headers = { Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -297,6 +297,35 @@ export async function revokeRustClubBookmark(bookmarkId, options = {}) {
   const fallback = "No se pudo retirar el marcapáginas.";
   await clubAction(`/api/me/club-bookmarks/${rustId(bookmarkId, fallback)}`, options, "DELETE", undefined, fallback);
   return true;
+}
+
+// Crear un club devuelve su fila, como createReadingClub.
+export async function createRustClub(club, options = {}) {
+  const fallback = "No se pudo crear el club.";
+  const data = await clubAction("/api/me/clubs", options, "POST", {
+    name: club.name,
+    description: club.description,
+    visibility: club.visibility === "private" ? "private" : "public",
+    book_id: club.bookId,
+    chapter_count: club.chapterCount,
+    next_meeting_at: club.nextMeetingAt || null,
+  }, fallback);
+  rustId(data.club?.id, fallback);
+  return data.club;
+}
+
+export async function startRustClubReading(clubId, { bookId, chapterCount }, options = {}) {
+  const fallback = "No se pudo empezar la nueva lectura del club.";
+  const body = { book_id: bookId, chapter_count: chapterCount };
+  const data = await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/start-reading`, options, "POST", body, fallback);
+  return rustId(data.reading_id, fallback);
+}
+
+export async function finishRustClubReading(clubId, { nextBookId, chapterCount }, options = {}) {
+  const fallback = "No se pudo cerrar la lectura del club.";
+  const body = { next_book_id: nextBookId || null, chapter_count: chapterCount };
+  const data = await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/finish-reading`, options, "POST", body, fallback);
+  return rustId(data.reading_id, fallback);
 }
 
 export async function deleteRustBookReview(bookId, target = "all", options = {}) {
