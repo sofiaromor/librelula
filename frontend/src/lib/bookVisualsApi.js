@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
 import { normalizeBookVisual, pickVisualEdition } from "./book3dGeometry.js";
+import { attachRustEditionVisuals, attachRustLibraryVisuals } from "./rustExploreApi.js";
 
 export function isVisualSchemaMissing(error) {
   return ["42P01", "PGRST205"].includes(error?.code)
@@ -7,6 +8,7 @@ export function isVisualSchemaMissing(error) {
 }
 
 export async function attachEditionVisuals(editions) {
+  if (import.meta.env.VITE_RUST_EXPLORE === "true") return attachRustEditionVisuals(editions);
   if (!editions?.length) return { editions: editions || [], warning: "" };
   const ids = editions.map((e) => e.id);
   const visuals = [];
@@ -26,6 +28,7 @@ export async function attachEditionVisuals(editions) {
 }
 
 export async function attachLibraryVisuals(items) {
+  if (import.meta.env.VITE_RUST_EXPLORE === "true") return attachRustLibraryVisuals(items);
   const bookIds = [...new Set(items.map((i) => i.book_id).filter(Boolean))];
   if (!bookIds.length) return { items, warning: "" };
   const editions = [];
