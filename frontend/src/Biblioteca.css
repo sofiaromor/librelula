@@ -26,7 +26,7 @@ body:has(.lib-wall) { background: none; }
 
 /* Hueco de estantería a todo el ancho. Los lomos se apoyan en la balda; las
    portadas también, y su título queda debajo, como la etiqueta del estante. */
-.lib-shelf { overflow: hidden; border-radius: 16px; background: var(--lib-niche); box-shadow: 0 16px 34px -18px rgba(46, 28, 18, .55); }
+.lib-shelf { isolation: isolate; overflow: hidden; border-radius: 16px; background: var(--lib-niche); box-shadow: 0 16px 34px -18px rgba(46, 28, 18, .55); }
 .lib-shelf.is-spines { background: var(--lib-plank) 0 100% / 100% 14px no-repeat, linear-gradient(0deg, rgba(38, 21, 12, .45), transparent) 0 calc(100% - 14px) / 100% 26px no-repeat, var(--lib-niche); }
 .lib-stand { position: relative; }
 :first-child > .lib-stand::after { content: ""; position: absolute; z-index: -1; top: 100%; left: -100vw; width: 300vw; height: 30rem; background: var(--lib-plank) 0 0 / 100% 14px no-repeat, #fffdf9; }
