@@ -12,6 +12,18 @@ import { normalizeBookVisual } from "./book3dGeometry.js";
 import { attachEditionVisuals, saveEditionVisual } from "./bookVisualsApi.js";
 import { fetchAllRows } from "./fetchAllRows.js";
 import { extractHeroColor, FALLBACK_HERO_COLOR } from "../heroColor.js";
+import {
+  createRustCatalogBook,
+  createRustCatalogEdition,
+  deleteRustCatalogBook,
+  fetchRustCatalogEditions,
+  fetchRustEditorProfile,
+  fetchRustIdentities,
+  fetchRustWorks,
+  findRustCatalogBook,
+  rustEditorEnabled,
+  updateRustCatalogBook,
+} from "./rustEditorApi.js";
 
 const BOOK_SELECT = `
   id,
@@ -274,6 +286,8 @@ async function uploadCoverFile(input: BookInput, bookId: string, title: string) 
 }
 
 async function getCurrentProfile() {
+  if (rustEditorEnabled()) return fetchRustEditorProfile();
+
   const {
     data: { user },
     error: userError,
@@ -492,7 +506,33 @@ function editionInputFromSavedBook(
   };
 }
 
+function editionVisual(input: BookInput) {
+  const visual = normalizeBookVisual(getValue(input, "visual") || {
+    product_image_url: getValue(input, "product_image_url"),
+    image_gallery: getValue(input, "image_gallery"),
+  });
+  return visual.product_image_url ? visual : null;
+}
+
+// Cuerpo común de las altas en Rust: edición, textura y etiquetas ya normalizadas.
+function newBookBody(input: BookInput, book: ReturnType<typeof buildBookPayload>, editionInput: BookInput) {
+  return {
+    book,
+    edition: buildEditionPayload(editionInput, book.id, true),
+    visual: editionVisual(editionInput),
+    taxonomy: taxonomyRows(input, book.id),
+  };
+}
+
 async function insertEdition(input: BookInput, bookId: string, isPrimary = false) {
+  // En Rust, la edición principal viaja con el alta o la edición del libro.
+  if (rustEditorEnabled()) {
+    return createRustCatalogEdition(bookId, {
+      edition: buildEditionPayload(input, bookId, false),
+      visual: editionVisual(input),
+    });
+  }
+
   const { data, error } = await supabase
     .from("book_editions")
     .insert(buildEditionPayload(input, bookId, isPrimary))
@@ -503,11 +543,8 @@ async function insertEdition(input: BookInput, bookId: string, isPrimary = false
     throw editionTableError(error);
   }
 
-  const visual = normalizeBookVisual(getValue(input, "visual") || {
-    product_image_url: getValue(input, "product_image_url"),
-    image_gallery: getValue(input, "image_gallery"),
-  });
-  if (visual.product_image_url) {
+  const visual = editionVisual(input);
+  if (visual) {
     try {
       await saveEditionVisual(data.id, visual);
     } catch (visualError) {
@@ -563,6 +600,10 @@ async function syncPrimaryEdition(
 }
 
 async function catalogIdentities() {
+  if (rustEditorEnabled()) {
+    return fetchRustIdentities() as Promise<{ books: CatalogBookIdentity[]; editions: CatalogEditionIdentity[] }>;
+  }
+
   const [{ data: books, error: booksError }, { data: editions, error: editionsError }] =
     await Promise.all([
       fetchAllRows(
@@ -943,13 +984,15 @@ export async function getCatalogBookEditions(bookIdValue: unknown) {
     throw apiError("Falta el libro del que quieres consultar las ediciones.", 400);
   }
 
-  const { data, error } = await supabase
-    .from("book_editions")
-    .select(EDITION_SELECT)
-    .eq("book_id", bookId)
-    .order("is_primary", { ascending: false })
-    .order("year", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: true });
+  const { data, error } = rustEditorEnabled()
+    ? { data: await fetchRustCatalogEditions(bookId), error: null }
+    : await supabase
+      .from("book_editions")
+      .select(EDITION_SELECT)
+      .eq("book_id", bookId)
+      .order("is_primary", { ascending: false })
+      .order("year", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: true });
 
   if (error) throw editionTableError(error);
 
@@ -963,6 +1006,7 @@ export async function getCatalogBookEditions(bookIdValue: unknown) {
 
 async function findBookById(bookId: string | null) {
   if (!bookId) return null;
+  if (rustEditorEnabled()) return findRustCatalogBook(bookId);
 
   const { data, error } = await supabase
     .from("books")
@@ -1001,7 +1045,9 @@ async function resolveExistingWork(input: BookInput) {
     }
   }
 
-  const { data: books, error } = await fetchAllRows(supabase, "books", "id, title, author");
+  const { data: books, error } = rustEditorEnabled()
+    ? { data: await fetchRustWorks(), error: null }
+    : await fetchAllRows(supabase, "books", "id, title, author");
 
   if (error) throw apiError("No se pudo comprobar la obra principal.", 500);
 
@@ -1022,6 +1068,12 @@ export async function createCatalogBook(input: BookInput) {
 
   const basePayload = buildBookPayload(input);
   basePayload.cover = await uploadCoverFile(input, basePayload.id, basePayload.title);
+
+  if (rustEditorEnabled()) {
+    const editionInput = editionInputFromSavedBook(input, basePayload);
+    return { ok: true, book: await createRustCatalogBook(newBookBody(input, basePayload, editionInput)) };
+  }
+
   const payload = applyModerationFields(basePayload, profile);
 
   const { data: book, error } = await supabase
@@ -1124,6 +1176,16 @@ export async function importExternalCatalogBook(input: BookInput) {
   };
 
   const basePayload = buildBookPayload(workInput);
+
+  if (rustEditorEnabled()) {
+    return {
+      ok: true,
+      already_exists: false,
+      result_type: "work_created",
+      book: await createRustCatalogBook(newBookBody(input, basePayload, input), "No se pudo importar el libro."),
+    };
+  }
+
   const payload = applyModerationFields(basePayload, profile);
 
   const { data: book, error } = await supabase
@@ -1167,11 +1229,13 @@ export async function updateCatalogBook(input: BookInput) {
     throw apiError("No se recibió el libro que quieres editar.", 400);
   }
 
-  const { data: existing, error: existingError } = await supabase
-    .from("books")
-    .select(BOOK_SELECT)
-    .eq("id", bookId)
-    .maybeSingle();
+  const { data: existing, error: existingError } = rustEditorEnabled()
+    ? { data: await findRustCatalogBook(bookId, "No se pudo cargar el libro para editarlo."), error: null }
+    : await supabase
+      .from("books")
+      .select(BOOK_SELECT)
+      .eq("id", bookId)
+      .maybeSingle();
 
   if (existingError) {
     throw apiError("No se pudo cargar el libro para editarlo.", 500);
@@ -1232,6 +1296,17 @@ export async function updateCatalogBook(input: BookInput) {
     delete payload.epub_file;
   }
 
+  if (rustEditorEnabled()) {
+    // Rust completa la edición principal con los datos del libro ya guardado.
+    const syncInput: BookInput = hasFormData(input) ? {} : input;
+    return updateRustCatalogBook(bookId, {
+      patch: payload,
+      edition: buildEditionPayload(syncInput, bookId, true),
+      visual: editionVisual(syncInput),
+      taxonomy: taxonomyRows(input, bookId),
+    });
+  }
+
   const { data: book, error } = await supabase
     .from("books")
     .update(payload)
@@ -1282,6 +1357,8 @@ export async function deleteCatalogBook(input: BookInput) {
   if (!bookId) {
     throw apiError("No se recibi? el libro que quieres eliminar.", 400);
   }
+
+  if (rustEditorEnabled()) return deleteRustCatalogBook(bookId);
 
   const { data: existing, error: existingError } = await supabase
     .from("books")
