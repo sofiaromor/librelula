@@ -3,6 +3,7 @@ import {
   isMissingNotificationsError,
   normalizeNotification,
 } from "./notificationUtils.js";
+import { getRustNotifications, markRustNotificationsRead } from "./rustSocialApi.js";
 
 export { isMissingNotificationsError, normalizeNotification } from "./notificationUtils.js";
 
@@ -30,6 +31,7 @@ async function getCurrentUser() {
 }
 
 export async function getNotifications(limit = NOTIFICATION_LIMIT) {
+  if (import.meta.env.VITE_RUST_SOCIAL === "true") return getRustNotifications(limit);
   const user = await getCurrentUser();
   if (!user) {
     return { available: false, notifications: [], unreadCount: 0 };
@@ -70,6 +72,7 @@ export async function getNotifications(limit = NOTIFICATION_LIMIT) {
 }
 
 export async function markNotificationsRead(ids = []) {
+  if (import.meta.env.VITE_RUST_SOCIAL === "true") return markRustNotificationsRead(ids);
   const user = await getCurrentUser();
   if (!user) return { available: false, count: 0 };
 
