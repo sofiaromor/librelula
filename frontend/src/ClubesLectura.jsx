@@ -307,7 +307,7 @@ function ClubChatList({
         key: `chapter:${number}`,
         channel: "chapter",
         chapterNumber: number,
-        label: `Cap. ${number}`,
+        label: <span><span className="cl-cap">Cap. </span>{number}</span>,
         name: chapterName(chapter, number),
         count: posts.filter((post) => post.channel === "chapter" && Number(post.chapter_number) === number).length,
         locked: planLocked || (!isAdmin && number > currentChapter),
@@ -399,7 +399,7 @@ function ClubHeader({
   nextDate,
 }) {
   const sections = [
-    { panel: "chat", icon: "chat", label: "Conversación", value: "" },
+    { panel: "chat", icon: "chat", label: "Charla", value: "" },
     { panel: "calendar", icon: "calendar", label: "Calendario", value: nextDate ? `${nextDate.day} ${nextDate.month}` : "" },
     { panel: "members", icon: "users", label: "Miembros", value: members.length },
     { panel: "shelf", icon: "shelf", label: "Estantería", value: libraryCount || "" },
