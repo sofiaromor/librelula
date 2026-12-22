@@ -66,9 +66,10 @@
 .cl-cover .club-empty-book-mark { display: none; }
 
 /* Progreso */
-.cl-progress > i { display: block; height: 7px; overflow: hidden; border-radius: 99px; background: #eee1d2; }
-.cl-progress > i > b { display: block; height: 100%; border-radius: inherit; background: var(--cl-accent); }
-.cl-progress.is-club > i > b { background: var(--cl-green); }
+/* Medidor: lo leído se llena en teja y lo que falta queda en gris. */
+.clubs-page :is(.cl-progress > i, .club-progress-track, .club-member-progress-v3 > i) { display: block; height: 10px; overflow: hidden; border-radius: 99px; background: #d9d7d4; box-shadow: inset 0 1px 2px rgba(50, 45, 40, .2); }
+.clubs-page :is(.cl-progress > i > b, .club-progress-track > span, .club-member-progress-v3 > i > em) { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, #c9663f, var(--cl-accent) 60%); transform-origin: left; animation: cl-fill .7s ease-out; transition: width .4s ease; }
+@keyframes cl-fill { from { transform: scaleX(0); } }
 
 /* ---------- Portada de la sección ---------- */
 .cl-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding: 34px 6px 26px; }
@@ -166,8 +167,8 @@
 .cl-hero .cl-cover[role="button"] { cursor: pointer; }
 .cl-hero footer { justify-content: space-between; padding-top: 20px; }
 .cl-club.cl-hero .cl-race { max-width: none; }
-.cl-race > i { position: relative; overflow: visible; }
-.cl-race > i > em { position: absolute; top: -5px; width: 3px; height: 17px; margin-left: -1px; border-radius: 2px; background: var(--cl-green); box-shadow: 0 0 0 2px var(--cl-card); }
+.clubs-page .cl-race > i { position: relative; height: 14px; overflow: visible; }
+.cl-race > i > em { position: absolute; top: -4px; width: 3px; height: 22px; margin-left: -1px; border-radius: 2px; background: var(--cl-green); box-shadow: 0 0 0 2px var(--cl-card); }
 .cl-club .cl-race span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-top: 10px; font-size: 1rem; }
 .cl-race strong { color: var(--cl-ink); font-weight: 600; }
 .cl-race small { color: var(--cl-green); font-size: 1em; font-weight: 600; }
@@ -259,7 +260,7 @@
 .clubs-page .cl-pulse .cl-avatar { width: 38px; height: 38px; }
 .cl-pulse .cl-progress span { display: flex; justify-content: space-between; margin-bottom: 5px; color: var(--cl-soft); font-size: .95rem; }
 .cl-pulse .cl-progress strong { color: var(--cl-ink); font-weight: 600; }
-.cl-pulse .cl-progress > i { height: 5px; }
+.clubs-page .cl-pulse .cl-progress > i { height: 8px; }
 .clubs-page .cl-pulse .cl-link { margin-top: 14px; padding: 0; border: 0; color: var(--cl-accent); background: none; font-weight: 700; }
 
 /* Ventanas: mismos botones y sin rótulos repetidos */
@@ -270,7 +271,6 @@
 .clubs-page .club-members-panel-v3 > :is(.clubs-kicker, .club-panel-intro, h2) { display: none; }
 .clubs-page .club-members-grid-v3 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 14px; }
 .clubs-page .club-members-grid-v3 > article { position: relative; overflow: visible; border-color: var(--cl-line); border-radius: 20px; background: var(--cl-card); }
-.clubs-page .club-member-progress-v3 i em { background: var(--cl-accent); }
 .clubs-page .club-member-progress-v3 small { font-size: .9rem; }
 .clubs-page .club-member-identity p { display: none; }
 .clubs-page .club-members-grid-v3 > article > .cl-more { position: absolute; z-index: 1; top: 10px; right: 10px; }
@@ -344,5 +344,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cl-skeleton i { animation: none; }
+  .clubs-page :is(.cl-progress > i > b, .club-progress-track > span, .club-member-progress-v3 > i > em) { animation: none; transition: none; }
   .cl-club, .cl-club .cl-icon { transition: none; }
 }
