@@ -73,6 +73,8 @@ def prepare(root, build, output, allowlist):
         "installCommand": "",
         "buildCommand": "",
         "outputDirectory": "public",
+        # Dublín: la misma región que la base de datos (Supabase, eu-west-1).
+        "regions": ["dub1"],
         "functions": {"api/catalog.rs": {"maxDuration": 30}},
         "rewrites": [
             {"source": "/librelula/images/covers/:path*", "destination": "/images/covers/:path*"},
