@@ -27,6 +27,7 @@ class PackagingTests(unittest.TestCase):
                 "rust/src/clubs.rs": "// test clubs\n",
                 "rust/src/clubs_hub.rs": "// test clubs hub\n",
                 "rust/src/club_detail.rs": "// test club detail\n",
+                "rust/src/club_writes.rs": "// test club writes\n",
                 "rust/src/ui.rs": "// test ui\n",
                 "rust/static/app.css": "/* test */\n",
                 "images/icon.png": "test image bytes",
@@ -71,6 +72,8 @@ class PackagingTests(unittest.TestCase):
                 "/api/clubs/public": "/api/catalog",
                 "/api/me/clubs": "/api/catalog",
                 "/api/me/clubs/:club_id": "/api/catalog",
+                "/api/me/clubs/:club_id/:action": "/api/catalog",
+                "/api/me/club-posts/:post_id/:action": "/api/catalog",
                 "/health": "/api/catalog",
                 "/librelula/images/covers/:path*": "/images/covers/:path*",
             })

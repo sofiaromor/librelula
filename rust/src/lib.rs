@@ -3,12 +3,13 @@ use axum::{
     extract::{Query, State},
     http::StatusCode,
     response::Html,
-    routing::{delete, get, put},
+    routing::{delete, get, post, put},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 mod club_detail;
+mod club_writes;
 mod clubs;
 mod clubs_hub;
 mod library_writes;
@@ -156,7 +157,29 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
         )
         .route("/api/clubs/public", get(clubs::public_clubs))
         .route("/api/me/clubs", get(clubs_hub::clubs_hub))
+        .route("/api/me/clubs/join", post(club_writes::join_by_code))
         .route("/api/me/clubs/{club_id}", get(club_detail::club_detail))
+        .route(
+            "/api/me/clubs/{club_id}/membership",
+            put(club_writes::join).delete(club_writes::leave),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/progress",
+            put(club_writes::progress),
+        )
+        .route("/api/me/clubs/{club_id}/read", put(club_writes::mark_read))
+        .route(
+            "/api/me/clubs/{club_id}/posts",
+            post(club_writes::create_post),
+        )
+        .route(
+            "/api/me/club-posts/{post_id}/reaction",
+            post(club_writes::toggle_reaction),
+        )
+        .route(
+            "/api/me/club-posts/{post_id}/moderation",
+            put(club_writes::moderate),
+        )
         .route(
             "/health",
             get(|| async { Json(json!({"status": "ok", "service": "librelula-rust"})) }),
