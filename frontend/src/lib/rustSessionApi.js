@@ -16,13 +16,14 @@ async function currentAccessToken() {
   return data?.session?.access_token || null;
 }
 
-function failure(message, status = 500) {
+export function failure(message, status = 500) {
   const error = new Error(message);
   error.status = status;
   return error;
 }
 
-async function call(path, {
+// Lo comparten los demás adaptadores de Rust.
+export async function call(path, {
   method = "GET", body, requireSession = true, fallback,
   getToken = currentAccessToken, fetchImpl = globalThis.fetch,
 } = {}) {

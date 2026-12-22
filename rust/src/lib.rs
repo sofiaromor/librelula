@@ -14,12 +14,17 @@ mod club_readings;
 mod club_writes;
 mod clubs;
 mod clubs_hub;
+mod collections;
+mod explore;
 mod home;
 mod library_writes;
+mod notebook;
 mod original_catalog;
+mod profile;
 mod review_read;
 mod reviews;
 mod session;
+mod social;
 mod ui;
 
 pub fn original_site_app(
@@ -227,6 +232,11 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
             "/api/me/club-posts/{post_id}/moderation",
             put(club_writes::moderate),
         )
+        .merge(social::routes())
+        .merge(profile::routes())
+        .merge(collections::routes())
+        .merge(notebook::routes())
+        .merge(explore::routes())
         .route(
             "/health",
             get(|| async { Json(json!({"status": "ok", "service": "librelula-rust"})) }),
