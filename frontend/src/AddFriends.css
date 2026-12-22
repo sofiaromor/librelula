@@ -35,7 +35,7 @@
       rgba(92, 54, 38, 0.92),
       rgba(154, 95, 65, 0.86)
     ),
-    url("/images/fondo.png") center / cover;
+    url("/images/fondo.webp") center / cover;
   color: #fff8f1;
   box-shadow: var(--friends-shadow);
 }

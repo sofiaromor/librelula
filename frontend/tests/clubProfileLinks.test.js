@@ -33,6 +33,7 @@ vm.runInNewContext(compiled, {
   require(id) {
     if (id === "react") return hooks;
     if (id.endsWith("ProfileLink.js")) return ProfileLink;
+    if (id === "./ClubsIcon.jsx") return () => null;
     if (id === "./api.js") return { publicUrl: (path) => `/${path}` };
     if (id.endsWith(".css") || id === "./lib/clubsApi.js") return {};
     return require(id);
@@ -149,14 +150,14 @@ test("club information forwards the profile callback and club context to avatars
   assert.equal(stack.props.clubId, clubId);
 });
 
-test("conversation previews link visible authors without exposing locked chapter identities", () => {
+test("conversation picker never exposes authors or messages, locked chapters included", () => {
   const tree = components.ClubChatList({ club: data.club, members: [],
     chapters: [{ chapter_number: 4 }], currentChapter: 1, unlockedChapter: 4,
     posts: [post, { ...post, id: "hidden-post", user_id: replyId, profile: { username: "hidden-reader" }, channel: "chapter", chapter_number: 4 }],
     onOpenProfile() {}, onSelect() {},
   });
-  assert.equal(links(tree).length, 1);
-  openLink(links(tree)[0]);
+  assert.equal(links(tree).length, 0);
   assertNoNestedInteractive(tree);
-  assert.doesNotMatch(renderToStaticMarkup(tree), /hidden-reader/);
+  assert.doesNotMatch(renderToStaticMarkup(tree), /hidden-reader|Lectora|Mensaje visible/);
+  assert.equal(nodes(tree).filter((node) => node.type === "button").at(-1).props.disabled, true);
 });

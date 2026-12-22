@@ -1144,9 +1144,6 @@ useEffect(() => {
               onLogin={openLogin}
               onSelectBook={(book) => openBookDetail(book, "clubs")}
               onOpenBookThread={(book, profile, clubId) => openBookThread(book, profile, "clubs", clubId)}
-              onHome={openHome}
-              onCatalog={openCatalog}
-              onProfile={openProfile}
               onOpenProfile={openUserProfile}
               initialClubId={profileReturnClubId}
               onInitialClubConsumed={() => setProfileReturnClubId(null)}
