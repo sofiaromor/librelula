@@ -10,6 +10,7 @@ import {
 import { canonicalSagaIdentity } from "./sagaIdentity.js";
 import { normalizeBookVisual } from "./book3dGeometry.js";
 import { attachEditionVisuals, saveEditionVisual } from "./bookVisualsApi.js";
+import { fetchAllRows } from "./fetchAllRows.js";
 import { extractHeroColor, FALLBACK_HERO_COLOR } from "../heroColor.js";
 
 const BOOK_SELECT = `
@@ -564,14 +565,16 @@ async function syncPrimaryEdition(
 async function catalogIdentities() {
   const [{ data: books, error: booksError }, { data: editions, error: editionsError }] =
     await Promise.all([
-      supabase
-        .from("books")
-        .select("id, title, author, isbn, provider, source_id, publisher, year, pages"),
-      supabase
-        .from("book_editions")
-        .select(
-          "id, book_id, title, edition_label, binding, publisher, year, pages, isbn, provider, source_id, is_primary",
-        ),
+      fetchAllRows(
+        supabase,
+        "books",
+        "id, title, author, isbn, provider, source_id, publisher, year, pages",
+      ),
+      fetchAllRows(
+        supabase,
+        "book_editions",
+        "id, book_id, title, edition_label, binding, publisher, year, pages, isbn, provider, source_id, is_primary",
+      ),
     ]);
 
   if (booksError) {
@@ -998,9 +1001,7 @@ async function resolveExistingWork(input: BookInput) {
     }
   }
 
-  const { data: books, error } = await supabase
-    .from("books")
-    .select(BOOK_SELECT);
+  const { data: books, error } = await fetchAllRows(supabase, "books", "id, title, author");
 
   if (error) throw apiError("No se pudo comprobar la obra principal.", 500);
 
@@ -1013,7 +1014,7 @@ async function resolveExistingWork(input: BookInput) {
     );
   }
 
-  return matches[0] || null;
+  return matches[0] ? findBookById(matches[0].id) : null;
 }
 
 export async function createCatalogBook(input: BookInput) {

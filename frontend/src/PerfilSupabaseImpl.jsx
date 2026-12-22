@@ -16,6 +16,7 @@ import {
 import { getProfileConnections } from "./lib/friendsApi.js";
 import AuthorLink from "./AuthorLink.jsx";
 import ProfileLink from "./ProfileLink.js";
+import "./Biblioteca.css";
 import "./PerfilSupabase.css";
 
 const PROFILE_TABS = [
@@ -137,28 +138,20 @@ function CoverImage({ book, className = "" }) {
   );
 }
 
-function ShelfPreview({ books, onSelectBook }) {
-  const visible = (books || []).slice(0, 4);
-  if (!visible.length) {
-    return <EmptyBlock>Tu estantería empezará a llenarse cuando añadas libros.</EmptyBlock>;
-  }
-
+function BookShelf({ books, label, onSelectBook }) {
   return (
-    <div className="profile-shelf-preview" aria-label="Vista previa de tu estantería">
-      <div className="profile-shelf-books">
-        {visible.map((book) => (
-          <button
-            type="button"
-            key={`${book.id}-${book.status}`}
-            className="profile-shelf-book"
-            onClick={() => onSelectBook?.(book)}
-            title={book.title}
-          >
-            <CoverImage book={book} />
-          </button>
-        ))}
-      </div>
-      <div className="profile-wood-shelf" aria-hidden="true" />
+    <div className="lib-shelf is-spines profile-shelf-books" role="group" aria-label={label}>
+      {books.slice(0, 8).map((book) => (
+        <button
+          type="button"
+          key={`${book.id}-${book.status || ""}`}
+          className="profile-shelf-book"
+          onClick={() => onSelectBook?.(book)}
+          title={book.title}
+        >
+          <CoverImage book={book} />
+        </button>
+      ))}
     </div>
   );
 }
@@ -171,7 +164,7 @@ function ReadingCard({ book, onSelectBook }) {
       className="profile-reading-book"
       onClick={() => onSelectBook?.(book)}
     >
-      <CoverImage book={book} />
+      <span className="lib-stand"><CoverImage book={book} /></span>
       <span className="profile-reading-copy">
         <strong>{book.title || "Libro sin título"}</strong>
         <small>{book.author || "Autor desconocido"}</small>
@@ -186,7 +179,7 @@ function ReadingCard({ book, onSelectBook }) {
   );
 }
 
-function SmallBookCard({ book, onSelectBook, showDate = false }) {
+function SmallBookCard({ book, onSelectBook }) {
   return (
     <button
       type="button"
@@ -197,7 +190,6 @@ function SmallBookCard({ book, onSelectBook, showDate = false }) {
       <span>
         <strong>{book.title || "Libro sin título"}</strong>
         <small>{book.author || "Autor desconocido"}</small>
-        {showDate ? <time>{formatDate(book.added_at || book.activity_date)}</time> : null}
       </span>
     </button>
   );
@@ -240,49 +232,50 @@ function FeaturedCollection({ data, onSelectBook, onCollectionChange, onCreateCo
   const selectedCollection = collections.find((collection) => String(collection.id) === selectedId);
   const books = selectedCollection?.books || [];
 
+  if (!data.isOwner && !books.length) return null;
+
+  const actions = data.isOwner ? (
+    <div className="profile-featured-actions">
+      {collections.length ? (
+        <select
+          aria-label="Elegir colección destacada"
+          value={selectedCollection?.id || ""}
+          onChange={(event) => onCollectionChange?.(event.target.value)}
+        >
+          <option value="">Sin colección destacada</option>
+          {collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.title}</option>)}
+        </select>
+      ) : null}
+      <button type="button" onClick={onCreateCollection}>＋ Crear colección</button>
+    </div>
+  ) : null;
+
+  if (!books.length) {
+    return (
+      <article className="profile-panel profile-featured-panel is-empty">
+        <div>
+          <strong>{selectedCollection?.title || "Colección destacada"}</strong>
+          <p>
+            {selectedCollection
+              ? "Esta colección todavía no tiene libros."
+              : collections.length
+                ? "Elige una colección para mostrarla aquí."
+                : "Reúne tus libros favoritos en una balda propia."}
+          </p>
+        </div>
+        {actions}
+      </article>
+    );
+  }
+
   return (
     <article className="profile-panel profile-featured-panel">
-      <div className="profile-featured-heading">
-        <div>
-          <span className="profile-eyebrow">Colección destacada</span>
-          <h2>{selectedCollection?.title || "Colección destacada"}</h2>
-          {selectedCollection?.description ? <p>{selectedCollection.description}</p> : null}
-        </div>
-        {data.isOwner ? (
-          <div className="profile-featured-actions">
-            <label className="profile-featured-select">
-              <span className="sr-only">Elegir colección destacada</span>
-              <select value={selectedCollection?.id || ""} onChange={(event) => onCollectionChange?.(event.target.value)}>
-                <option value="">Sin colección destacada</option>
-                {collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.title}</option>)}
-              </select>
-            </label>
-            <button type="button" className="profile-featured-create" onClick={onCreateCollection}>
-              <span aria-hidden="true">＋</span> Crear colección
-            </button>
-          </div>
-        ) : null}
+      <div className="profile-section-heading">
+        <div className="profile-section-title"><h2>{selectedCollection.title}</h2></div>
+        {actions}
       </div>
-      {books.length ? (
-        <div className="profile-featured-books">
-          {books.slice(0, 6).map((book) => (
-            <button type="button" key={book.id} className="profile-featured-book" onClick={() => onSelectBook?.(book)} title={book.title}>
-              <CoverImage book={book} />
-              <span>{book.title}</span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <EmptyBlock>
-          {data.isOwner
-            ? collections.length
-              ? "Elige una colección para mostrarla aquí."
-              : "Crea una colección para destacarla en tu perfil."
-            : selectedCollection
-              ? "Esta colección todavía no tiene libros."
-              : "Esta persona todavía no ha elegido una colección destacada."}
-        </EmptyBlock>
-      )}
+      {selectedCollection.description ? <p className="profile-featured-text">{selectedCollection.description}</p> : null}
+      <BookShelf books={books} label={`Libros de ${selectedCollection.title}`} onSelectBook={onSelectBook} />
     </article>
   );
 }
@@ -509,67 +502,48 @@ function SummaryView({ data, onSelectBook, onTabChange, onCollectionChange, onSe
   return (
     <section className="profile-dashboard" id="profile-panel-summary" role="tabpanel">
       <div className="profile-dashboard-main">
+        <article className="profile-panel profile-reading-panel">
+          <SectionHeading
+            title="Leyendo ahora"
+            action="Ver todos"
+            onAction={() => onTabChange?.("shelf")}
+          />
+          {data.currentReadingBooks.length ? (
+            <div className="lib-shelf profile-reading-grid">
+              {data.currentReadingBooks.slice(0, 4).map((book) => (
+                <ReadingCard key={book.id} book={book} onSelectBook={onSelectBook} />
+              ))}
+            </div>
+          ) : (
+            <EmptyBlock>{data.isOwner ? "No tienes ningún libro marcado como leyendo ahora mismo." : "Ahora mismo no está leyendo ningún libro."}</EmptyBlock>
+          )}
+        </article>
+
+        <article className="profile-panel profile-shelf-panel">
+          <SectionHeading
+            title={data.isOwner ? "Mi estantería" : "Estantería"}
+            action="Ver todo"
+            onAction={() => onTabChange?.("shelf")}
+          />
+          <div className="profile-shelf-counts">
+            <span><strong>{formatNumber(data.shelfCounts.completed)}</strong> leídos</span>
+            <span><strong>{formatNumber(data.shelfCounts.reading)}</strong> leyendo</span>
+            <span><strong>{formatNumber(data.shelfCounts.planned)}</strong> pendientes</span>
+            {data.shelfCounts.dropped ? <span><strong>{formatNumber(data.shelfCounts.dropped)}</strong> abandonados</span> : null}
+          </div>
+          {data.shelfBooks.length ? (
+            <BookShelf books={data.shelfBooks} label="Últimos libros de la estantería" onSelectBook={onSelectBook} />
+          ) : (
+            <EmptyBlock>{data.isOwner ? "Tu estantería empezará a llenarse cuando añadas libros." : "Todavía no hay libros en esta estantería."}</EmptyBlock>
+          )}
+        </article>
+
         <FeaturedCollection
           data={data}
           onSelectBook={onSelectBook}
           onCollectionChange={onCollectionChange}
           onCreateCollection={onCreateCollection}
         />
-        <article className="profile-panel profile-shelf-panel">
-          <SectionHeading
-            icon="▥"
-            title="Mi estantería"
-            action="Ver todo"
-            onAction={() => onTabChange?.("shelf")}
-          />
-          <div className="profile-shelf-counts">
-            <div><span>{formatNumber(data.shelfCounts.completed)}</span><small>Leídos</small></div>
-            <div><span>{formatNumber(data.shelfCounts.reading)}</span><small>Leyendo</small></div>
-            <div><span>{formatNumber(data.shelfCounts.planned)}</span><small>Pendientes</small></div>
-            <div><span>{formatNumber(data.shelfCounts.dropped)}</span><small>Abandonados</small></div>
-          </div>
-          <ShelfPreview books={data.shelfBooks} onSelectBook={onSelectBook} />
-        </article>
-
-        <article className="profile-panel profile-reading-panel">
-          <SectionHeading
-            title="Leyendo ahora"
-            meta={`${data.currentReadingBooks.length} libros`}
-            action="Ver todos"
-            onAction={() => onTabChange?.("shelf")}
-          />
-          {data.currentReadingBooks.length ? (
-            <div className="profile-reading-grid">
-              {data.currentReadingBooks.slice(0, 3).map((book) => (
-                <ReadingCard key={book.id} book={book} onSelectBook={onSelectBook} />
-              ))}
-            </div>
-          ) : (
-            <EmptyBlock>No tienes ningún libro marcado como leyendo ahora mismo.</EmptyBlock>
-          )}
-        </article>
-
-        <article className="profile-panel profile-latest-panel">
-          <SectionHeading
-            title="Últimas incorporaciones"
-            action="Ver todo"
-            onAction={() => onTabChange?.("shelf")}
-          />
-          {data.latestAdditions.length ? (
-            <div className="profile-latest-grid">
-              {data.latestAdditions.slice(0, 3).map((book) => (
-                <SmallBookCard
-                  key={`${book.id}-${book.status}`}
-                  book={book}
-                  onSelectBook={onSelectBook}
-                  showDate
-                />
-              ))}
-            </div>
-          ) : (
-            <EmptyBlock>Aún no hay incorporaciones recientes.</EmptyBlock>
-          )}
-        </article>
 
         <article className="profile-panel profile-reviews-summary">
           <SectionHeading
@@ -579,7 +553,7 @@ function SummaryView({ data, onSelectBook, onTabChange, onCollectionChange, onSe
           />
           {data.recentReviews.length ? (
             <div className="profile-review-list">
-              {data.recentReviews.slice(0, 3).map((review) => (
+              {data.recentReviews.slice(0, 4).map((review) => (
                 <ReviewPreview key={review.id} review={review} onSelectBook={onSelectBook} />
               ))}
             </div>
@@ -591,8 +565,8 @@ function SummaryView({ data, onSelectBook, onTabChange, onCollectionChange, onSe
 
       <aside className="profile-dashboard-side">
         <article className="profile-panel profile-streak-panel">
-          <SectionHeading title={`Racha de ${formatNumber(data.streak)} días`} />
-          <p>¡Sigue así!</p>
+          <SectionHeading title={data.streak ? `Racha de ${formatNumber(data.streak)} ${data.streak === 1 ? "día" : "días"}` : "Racha de lectura"} />
+          <p>{data.streak ? "Días seguidos leyendo." : "Empieza hoy con unas páginas."}</p>
           <div className="profile-week-dots" aria-label="Actividad de los últimos siete días">
             {recentDays.map((day) => (
               <span key={day.date} className={day.points > 0 ? "is-active" : ""} title={day.label} />
@@ -622,9 +596,7 @@ function SummaryView({ data, onSelectBook, onTabChange, onCollectionChange, onSe
             </div>
           ) : (
             <div className="profile-coming-soon">
-              <span aria-hidden="true">❧</span>
-              <strong>Tu colección empezará aquí</strong>
-              <p>Los marcapáginas que consigas en tus clubes aparecerán en este espacio.</p>
+              <p>{data.isOwner ? "Los que consigas en tus clubes aparecerán aquí." : "Todavía no tiene ninguno."}</p>
             </div>
           )}
         </article>
@@ -996,7 +968,7 @@ export default function PerfilSupabase({
 
   if (state.loading) {
     return (
-      <main className="reader-profile profile-redesign">
+      <main className="lib-wall reader-profile profile-redesign">
         <section className="profile-shell">
           <div className="profile-loading-card">
             <span className="profile-loader" />
@@ -1009,7 +981,7 @@ export default function PerfilSupabase({
 
   if (state.error) {
     return (
-      <main className="reader-profile profile-redesign">
+      <main className="lib-wall reader-profile profile-redesign">
         <section className="profile-shell">
           <div className="profile-error-card">
             <h1>No se pudo abrir Mi rincón</h1>
@@ -1026,7 +998,7 @@ export default function PerfilSupabase({
 
   if (!data?.authenticated || !profile) {
     return (
-      <main className="reader-profile profile-redesign">
+      <main className="lib-wall reader-profile profile-redesign">
         <section className="profile-shell">
           <div className="profile-error-card">
             <h1>Inicia sesión para ver tu rincón</h1>
@@ -1140,7 +1112,7 @@ export default function PerfilSupabase({
   }
 
   return (
-    <main className="reader-profile profile-redesign">
+    <main className="lib-wall reader-profile profile-redesign">
       <section className="profile-shell">
         {onBackToClub ? (
           <button type="button" className="profile-back-to-club" onClick={onBackToClub}>
@@ -1210,13 +1182,14 @@ export default function PerfilSupabase({
                   <div><button type="submit" disabled={bioSaving}>{bioSaving ? "Guardando…" : "Guardar"}</button><button type="button" onClick={() => setBioEditing(false)}>Cancelar</button></div>
                 </form>
               ) : (
-                <p>{profile.bio || "Añade una breve descripción."}</p>
+                <p>{profile.bio || (data.isOwner ? "Añade una breve descripción." : "")}</p>
               )}
               {data.isOwner && !bioEditing ? <button type="button" className="profile-edit-bio" onClick={() => { setBioDraft(profile.bio || ""); setBioEditing(true); }}>Editar descripción</button> : null}
-              <div className="profile-social-counts">
-                <button type="button" onClick={() => openConnections("followers")}><strong>{formatNumber(data.social.followers)}</strong> seguidores</button>
-                <button type="button" onClick={() => openConnections("following")}><strong>{formatNumber(data.social.following)}</strong> siguiendo</button>
-              </div>
+            </div>
+            <div className="profile-social-counts">
+              <span><strong>{formatNumber(data.shelfCounts.completed)}</strong> leídos</span>
+              <button type="button" onClick={() => openConnections("followers")}><strong>{formatNumber(data.social.followers)}</strong> seguidores</button>
+              <button type="button" onClick={() => openConnections("following")}><strong>{formatNumber(data.social.following)}</strong> siguiendo</button>
             </div>
             {!data.isOwner && onOpenOwnProfile ? <button type="button" className="profile-return-action" onClick={onOpenOwnProfile}>Mi perfil</button> : null}
           </div>

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import "./Biblioteca.css";
 import "./MiBiblioteca.css";
 import "./MiBibliotecaSpines.css";
 import "./MiBibliotecaV2.css";
@@ -166,7 +167,7 @@ export function CoverBook({ item, onSelectBook, onSelectAuthor, onScoreChange, s
 
   return (
     <article className="library-v2-cover-card">
-      <div className="library-v2-cover-visual">
+      <div className="lib-stand library-v2-cover-visual">
         <div className="library-v2-cover-image">
           <InteractiveLibraryBook3D item={item}
             onOpen={() => onSelectBook?.(book)}
@@ -317,7 +318,6 @@ function ShelfSection({
     <section className="library-v2-shelf-section">
       <header className="library-v2-shelf-heading">
         <div>
-          <span className="profile-kicker">Estantería</span>
           <h2>{shelf.title}</h2>
           <p>{shelf.subtitle}</p>
         </div>
@@ -329,7 +329,7 @@ function ShelfSection({
         </div>
       </header>
 
-      <div className={`library-v2-visual-row is-${viewMode}`}>
+      <div className={`lib-shelf library-v2-visual-row is-${viewMode}`}>
         {viewMode === "covers"
           ? visible.map((item) => (
               <CoverBook
@@ -354,7 +354,6 @@ function ShelfSection({
                 onOpenReader={onOpenReader}
               />
             ))}
-        <div className="library-v2-wood-rail" aria-hidden="true" />
       </div>
 
       <ShelfPagination page={safePage} totalPages={totalPages} onPage={onPage} />
@@ -625,8 +624,8 @@ export default function MiBiblioteca({ onOpenCatalog, onSelectBook, onSelectAuth
   }
 
   return (
-    <main className="library-page library-v2-page">
-      <header className="library-v2-hero">
+    <main className="lib-wall library-page library-v2-page">
+      <header className="lib-room library-v2-hero">
         <div>
           <span className="profile-kicker">Tu rincón lector</span>
           <h1>Mi biblioteca</h1>

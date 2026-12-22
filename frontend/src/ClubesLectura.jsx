@@ -31,6 +31,7 @@ import {
 } from "./lib/clubsApi.js";
 import ClubsIcon from "./ClubsIcon.jsx";
 import "./ClubesLectura.css";
+import "./Biblioteca.css";
 import "./ClubesDiseno.css";
 
 const DEFAULT_AVATAR = "images/avatar/avatar1.png";
@@ -2633,7 +2634,7 @@ export default function ClubesLectura({
 
   if (!isLoggedIn) {
     return (
-      <main className="clubs-page">
+      <main className="lib-wall clubs-page">
         <section className="clubs-login-card">
           <span><ClubsIcon name="book" /></span>
           <h1>Clubes de lectura</h1>
@@ -2645,16 +2646,16 @@ export default function ClubesLectura({
   }
 
   if (state.loading) {
-    return <main className="clubs-page"><section className="cl-skeleton" role="status" aria-label="Cargando tus clubes"><i /><i /><i /></section></main>;
+    return <main className="lib-wall clubs-page"><section className="cl-skeleton" role="status" aria-label="Cargando tus clubes"><i /><i /><i /></section></main>;
   }
 
   if (state.error) {
-    return <main className="clubs-page"><section className="clubs-login-card"><h1>No se pudieron abrir los clubes</h1><p>{state.error}</p><button type="button" onClick={loadHub}>Reintentar</button></section></main>;
+    return <main className="lib-wall clubs-page"><section className="clubs-login-card"><h1>No se pudieron abrir los clubes</h1><p>{state.error}</p><button type="button" onClick={loadHub}>Reintentar</button></section></main>;
   }
 
   if (insideClub && clubData) {
     return (
-      <main className="clubs-page clubs-page-inside">
+      <main className="lib-wall clubs-page clubs-page-inside">
         {notice && <div className="clubs-notice" role="status" aria-live="polite">{notice}<button type="button" aria-label="Cerrar aviso" onClick={() => setNotice("")}>×</button></div>}
         <ClubInside
           key={`${clubData.club?.id || "club"}:${clubData.club?.current_book_id || "book"}`}
@@ -2722,9 +2723,9 @@ export default function ClubesLectura({
     filteredDiscover.sort((first, second) => new Date(second.created_at || 0).getTime() - new Date(first.created_at || 0).getTime());
   }
   return (
-    <main className="clubs-page clubs-page-hub clubs-refresh-v1">
+    <main className="lib-wall clubs-page clubs-page-hub clubs-refresh-v1">
       {notice && <div className="clubs-notice" role="status" aria-live="polite">{notice}<button type="button" aria-label="Cerrar aviso" onClick={() => setNotice("")}>×</button></div>}
-      <header className="cl-heading">
+      <header className="lib-room cl-heading">
         <div>
           <span className="clubs-kicker">Leer en compañía</span>
           <h1>Clubes de lectura</h1>

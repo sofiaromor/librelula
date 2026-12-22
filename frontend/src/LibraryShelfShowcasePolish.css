@@ -21,11 +21,6 @@
     margin-inline: auto;
   }
 
-  .library-showcase-wood {
-    right: 24px;
-    left: 24px;
-  }
-
   .library-showcase-row.is-spines .library-showcase-books {
     justify-content: center;
   }
@@ -79,18 +74,6 @@
 .library-showcase-spine:focus-visible {
   outline: 3px solid var(--accent-dark);
   outline-offset: 3px;
-}
-
-.library-showcase-rows.is-spines .library-showcase-wood {
-  height: 9px;
-  bottom: 18px;
-  border-radius: 2px;
-  background: linear-gradient(#bc7854, #965134);
-  box-shadow: 0 5px 9px rgba(67,44,27,.14);
-}
-
-.library-showcase-rows.is-spines .library-showcase-wood::after {
-  display: none;
 }
 
 /* The cover art remains visible, but the title no longer fights with it. */
@@ -151,10 +134,5 @@
     background: rgba(42, 28, 19, .46);
     font-size: clamp(.58rem, 2.3vw, .68rem);
     text-shadow: 0 1px 2px rgba(20, 12, 8, .64);
-  }
-
-  .library-showcase-wood {
-    right: 0;
-    left: 0;
   }
 }
