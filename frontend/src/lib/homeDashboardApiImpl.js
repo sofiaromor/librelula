@@ -1,4 +1,8 @@
 import { supabase } from "./supabase.js";
+import {
+  addRustActivityComment, createRustReaderPost, getRustBookThread, recordRustReadingProgress,
+  saveRustWeeklyPageGoal, searchRustReaderPostBooks, toggleRustActivityLike,
+} from "./rustReaderApi.js";
 
 const DEFAULT_WEEKLY_PAGE_GOAL = 150;
 
@@ -112,6 +116,19 @@ async function getCurrentContext() {
     username: cleanText(profile.display_name || profile.username || user.email || "Lectora"),
     avatar: normalizeAvatar(profile.avatar),
   };
+}
+
+async function getUploadContext() {
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    throw apiError("Inicia sesión para ver tu inicio lector.", 401);
+  }
+
+  return { authId: user.id };
 }
 
 async function getFollowingContext(authId) {
@@ -683,6 +700,11 @@ export async function getHomeDashboardData() {
 }
 
 export async function saveWeeklyPageGoal(pageGoal) {
+  if (import.meta.env.VITE_RUST_READER === "true") {
+    const goal = Math.max(1, Math.min(10000, Math.round(asNumber(pageGoal, DEFAULT_WEEKLY_PAGE_GOAL))));
+    return Math.max(1, asNumber(await saveRustWeeklyPageGoal(goal), goal));
+  }
+
   const context = await getCurrentContext();
   const cleanGoal = Math.max(1, Math.min(10000, Math.round(asNumber(pageGoal, DEFAULT_WEEKLY_PAGE_GOAL))));
 
@@ -711,6 +733,21 @@ export async function recordReadingProgress({
   note = "",
   spoiler = false,
 }) {
+  if (import.meta.env.VITE_RUST_READER === "true") {
+    const id = cleanText(bookId);
+    const previous = clampProgress(previousProgress);
+    const next = clampProgress(newProgress);
+    if (!id || next === previous) return null;
+    return recordRustReadingProgress({
+      book_id: id,
+      previous_progress: previous,
+      new_progress: next,
+      total_pages: Math.max(0, asNumber(totalPages)),
+      note: cleanText(note).slice(0, 1200),
+      spoiler: Boolean(spoiler),
+    });
+  }
+
   const context = await getCurrentContext();
   const cleanBookId = cleanText(bookId);
   const pages = Math.max(0, asNumber(totalPages));
@@ -750,6 +787,11 @@ export async function searchReaderPostBooks(search) {
   const cleanSearch = cleanText(search);
   if (cleanSearch.length < 2) return [];
 
+  if (import.meta.env.VITE_RUST_READER === "true") {
+    const books = await searchRustReaderPostBooks(cleanSearch);
+    return books.map((book) => ({ ...book, cover: normalizeCover(book.cover) }));
+  }
+
   const { data, error } = await supabase.rpc("catalog_books_page", {
     p_page: 1,
     p_page_size: 8,
@@ -774,7 +816,9 @@ export async function publishReaderPost({
   bookId = null,
   imageFile = null,
 }) {
-  const context = await getCurrentContext();
+  const rust = import.meta.env.VITE_RUST_READER === "true";
+  // Con Rust el perfil lo comprueba el servidor; aquí solo hace falta la carpeta.
+  const context = rust ? await getUploadContext() : await getCurrentContext();
   const cleanBody = cleanText(body);
 
   if (!cleanBody && !imageFile) {
@@ -809,6 +853,22 @@ export async function publishReaderPost({
     }
   }
 
+  if (rust) {
+    try {
+      return await createRustReaderPost({
+        body: cleanBody.slice(0, 1200),
+        spoiler: Boolean(spoiler),
+        bookId: cleanText(bookId) || null,
+        imagePath,
+      });
+    } catch (error) {
+      if (imagePath) {
+        await supabase.storage.from("reader-post-images").remove([imagePath]);
+      }
+      throw error;
+    }
+  }
+
   const { data, error } = await supabase
     .from("reader_posts")
     .insert({
@@ -831,7 +891,40 @@ export async function publishReaderPost({
   return data;
 }
 
+function threadEntry(row) {
+  return {
+    id: cleanText(row.entry_id) || `${cleanText(row.source) || "update"}:${row.created_at}`,
+    source: cleanText(row.source) || "progress",
+    body: cleanText(row.body),
+    previous_progress: row.previous_progress === null ? null : clampProgress(row.previous_progress),
+    new_progress: row.progress === null ? null : clampProgress(row.progress),
+    pages_delta: Math.max(0, asNumber(row.pages_delta)),
+    spoiler: Boolean(row.spoiler),
+    created_at: row.created_at,
+  };
+}
+
+function legacyThreadEntry(row) {
+  return {
+    id: `progress:${row.id}`,
+    source: "progress",
+    body: cleanText(row.note),
+    previous_progress: clampProgress(row.previous_progress),
+    new_progress: clampProgress(row.new_progress),
+    pages_delta: Math.max(0, asNumber(row.pages_delta)),
+    spoiler: Boolean(row.spoiler),
+    created_at: row.created_at,
+  };
+}
+
 export async function getBookProgressThread(bookId, profileId = null) {
+  if (import.meta.env.VITE_RUST_READER === "true") {
+    const id = cleanText(bookId);
+    if (!id) return [];
+    const { rows, legacyRows } = await getRustBookThread(id, cleanText(profileId));
+    return rows ? rows.map(threadEntry) : legacyRows.map(legacyThreadEntry);
+  }
+
   const context = await getCurrentContext();
   const cleanBookId = cleanText(bookId);
   const targetProfileId = cleanText(profileId) || context.authId;
@@ -843,16 +936,7 @@ export async function getBookProgressThread(bookId, profileId = null) {
   });
 
   if (!error) {
-    return (data || []).map((row) => ({
-      id: cleanText(row.entry_id) || `${cleanText(row.source) || "update"}:${row.created_at}`,
-      source: cleanText(row.source) || "progress",
-      body: cleanText(row.body),
-      previous_progress: row.previous_progress === null ? null : clampProgress(row.previous_progress),
-      new_progress: row.progress === null ? null : clampProgress(row.progress),
-      pages_delta: Math.max(0, asNumber(row.pages_delta)),
-      spoiler: Boolean(row.spoiler),
-      created_at: row.created_at,
-    }));
+    return (data || []).map(threadEntry);
   }
 
   // Compatibilidad durante un despliegue escalonado: mientras V9 todavía no
@@ -870,19 +954,16 @@ export async function getBookProgressThread(bookId, profileId = null) {
 
   if (legacyError) throw apiError("No se pudo cargar tu recorrido lector.");
 
-  return (legacyRows || []).map((row) => ({
-    id: `progress:${row.id}`,
-    source: "progress",
-    body: cleanText(row.note),
-    previous_progress: clampProgress(row.previous_progress),
-    new_progress: clampProgress(row.new_progress),
-    pages_delta: Math.max(0, asNumber(row.pages_delta)),
-    spoiler: Boolean(row.spoiler),
-    created_at: row.created_at,
-  }));
+  return (legacyRows || []).map(legacyThreadEntry);
 }
 
 export async function toggleActivityLike(activityKey) {
+  if (import.meta.env.VITE_RUST_READER === "true") {
+    const key = cleanText(activityKey);
+    if (!key) throw apiError("Falta la actividad.", 400);
+    return toggleRustActivityLike(key);
+  }
+
   const context = await getCurrentContext();
   const key = cleanText(activityKey);
   if (!key) throw apiError("Falta la actividad.", 400);
@@ -916,6 +997,13 @@ export async function toggleActivityLike(activityKey) {
 }
 
 export async function addActivityComment(activityKey, body) {
+  if (import.meta.env.VITE_RUST_READER === "true") {
+    const key = cleanText(activityKey);
+    const comment = cleanText(body);
+    if (!key || !comment) throw apiError("Escribe un comentario.", 400);
+    return addRustActivityComment(key, comment.slice(0, 500));
+  }
+
   const context = await getCurrentContext();
   const key = cleanText(activityKey);
   const cleanBody = cleanText(body);

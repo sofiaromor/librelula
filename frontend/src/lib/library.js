@@ -7,6 +7,9 @@ import {
   normalizePersonalSpineShowText,
   validateSpineImageFile,
 } from "./librarySpineMedia.js";
+import {
+  cropRustReaderSpine, deleteRustReaderSpine, getRustReaderSpines, saveRustReaderSpine,
+} from "./rustReaderApi.js";
 
 const SPINE_SIGNED_URL_SECONDS = 60 * 60 * 6;
 
@@ -72,10 +75,13 @@ async function attachPersonalSpines(items) {
   if (!bookIds.length) return items || [];
 
   try {
-    const { data: rows, error } = await supabase
-      .from("user_book_spines")
-      .select("book_id, storage_path, crop_x, crop_y, crop_zoom, show_text")
-      .in("book_id", bookIds);
+    // Con Rust llegan los lomos propios y aquí se quedan los de estos libros.
+    const { data: rows, error } = import.meta.env.VITE_RUST_READER === "true"
+      ? { data: (await getRustReaderSpines()).filter((row) => bookIds.map(String).includes(String(row.book_id))) }
+      : await supabase
+        .from("user_book_spines")
+        .select("book_id, storage_path, crop_x, crop_y, crop_zoom, show_text")
+        .in("book_id", bookIds);
 
     if (error || !rows?.length) {
       return (items || []).map((item) => ({
@@ -265,11 +271,14 @@ export async function uploadPersonalSpine({ bookId, file, crop, showText = false
 
   if (userError || !user) throw new Error("Inicia sesión para guardar un lomo personal.");
 
-  const { data: existing, error: existingError } = await supabase
-    .from("user_book_spines")
-    .select("storage_path")
-    .eq("book_id", cleanBookId)
-    .maybeSingle();
+  const rust = import.meta.env.VITE_RUST_READER === "true";
+  const { data: existing, error: existingError } = rust
+    ? { data: (await getRustReaderSpines(cleanBookId))[0] }
+    : await supabase
+      .from("user_book_spines")
+      .select("storage_path")
+      .eq("book_id", cleanBookId)
+      .maybeSingle();
 
   if (existingError) throw new Error("Los lomos personales todavía no están disponibles.");
 
@@ -289,21 +298,30 @@ export async function uploadPersonalSpine({ bookId, file, crop, showText = false
 
   if (uploadError) throw new Error("No se pudo subir la foto del lomo.");
 
-  const { error: saveError } = await supabase
-    .from("user_book_spines")
-    .upsert(
-      {
-        user_id: user.id,
-        book_id: cleanBookId,
-        storage_path: storagePath,
-        crop_x: safeCrop.x,
-        crop_y: safeCrop.y,
-        crop_zoom: safeCrop.zoom,
-        show_text: safeShowText,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,book_id" },
-    );
+  const { error: saveError } = rust
+    ? await saveRustReaderSpine({
+      book_id: cleanBookId,
+      storage_path: storagePath,
+      crop_x: safeCrop.x,
+      crop_y: safeCrop.y,
+      crop_zoom: safeCrop.zoom,
+      show_text: safeShowText,
+    }).then(() => ({ error: null }), (error) => ({ error }))
+    : await supabase
+      .from("user_book_spines")
+      .upsert(
+        {
+          user_id: user.id,
+          book_id: cleanBookId,
+          storage_path: storagePath,
+          crop_x: safeCrop.x,
+          crop_y: safeCrop.y,
+          crop_zoom: safeCrop.zoom,
+          show_text: safeShowText,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,book_id" },
+      );
 
   if (saveError) {
     await supabase.storage.from(LIBRARY_SPINE_BUCKET).remove([storagePath]);
@@ -337,6 +355,17 @@ export async function updatePersonalSpineCrop({ bookId, crop, showText = false }
   const safeCrop = normalizeCrop(crop);
   const safeShowText = normalizePersonalSpineShowText(showText);
 
+  if (import.meta.env.VITE_RUST_READER === "true") {
+    await cropRustReaderSpine({
+      book_id: cleanBookId,
+      crop_x: safeCrop.x,
+      crop_y: safeCrop.y,
+      crop_zoom: safeCrop.zoom,
+      show_text: safeShowText,
+    });
+    return { crop: safeCrop, showText: safeShowText };
+  }
+
   const { data, error } = await supabase
     .from("user_book_spines")
     .update({
@@ -359,11 +388,17 @@ export async function removePersonalSpine({ bookId }) {
   const cleanBookId = String(bookId || "").trim();
   if (!cleanBookId) throw new Error("No se pudo identificar el libro.");
 
-  const { data: existing, error: existingError } = await supabase
-    .from("user_book_spines")
-    .select("storage_path")
-    .eq("book_id", cleanBookId)
-    .maybeSingle();
+  const rust = import.meta.env.VITE_RUST_READER === "true";
+  const { data: existing, error: existingError } = rust
+    ? await getRustReaderSpines(cleanBookId).then(
+      (rows) => ({ data: rows[0] }),
+      (error) => ({ error }),
+    )
+    : await supabase
+      .from("user_book_spines")
+      .select("storage_path")
+      .eq("book_id", cleanBookId)
+      .maybeSingle();
 
   if (existingError) throw new Error("No se pudo comprobar la foto del lomo.");
   if (!existing) return;
@@ -376,6 +411,8 @@ export async function removePersonalSpine({ bookId }) {
 
     if (storageError) throw new Error("No se pudo borrar la foto privada del lomo.");
   }
+
+  if (rust) return deleteRustReaderSpine(cleanBookId);
 
   const { error: deleteError } = await supabase
     .from("user_book_spines")
