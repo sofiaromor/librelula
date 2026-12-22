@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import "./Biblioteca.css";
 import "./Inicio.css";
 import ProfileLink from "./ProfileLink.js";
 import { getProfileOverview } from "./lib/profileApi.js";
@@ -196,7 +197,7 @@ export default function Inicio({
 
 function LandingHome({ onExplore, onLogin }) {
   return (
-    <main className="inicio-editorial-shell">
+    <main className="lib-wall inicio-editorial-shell">
       <section className="inicio-editorial-hero">
         <div className="inicio-editorial-copy">
           <div className="inicio-logo-lockup">
@@ -841,10 +842,10 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
   const maxDayPages = Math.max(1, ...weekly.days.map((day) => day.pages));
 
   return (
-    <main className="home-reader-shell">
-      <header className="home-reader-greeting">
+    <main className="lib-wall home-reader-shell">
+      <header className="lib-room home-reader-greeting">
         <div>
-          <p>Tu refugio lector</p>
+          <p className="lib-kicker">Tu refugio lector</p>
           <h1>{loading && !profileName ? "Preparando tu inicio…" : `${daypartGreeting()}, ${profileName}`}</h1>
         </div>
         <button type="button" onClick={onProfile}>Mi rincón</button>
@@ -953,15 +954,17 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
 
                   return (
                     <article className="home-reading-item" key={book.id}>
-                      <button
-                        type="button"
-                        className="home-reading-cover home-book-cover-link"
-                        style={buildBookCoverStyle(book, index)}
-                        onClick={() => onSelectBook?.(book)}
-                        aria-label={`Abrir ficha de ${book.title}`}
-                      >
-                        {!book.cover ? book.title : null}
-                      </button>
+                      <div className="home-reading-nook">
+                        <button
+                          type="button"
+                          className="home-reading-cover home-book-cover-link"
+                          style={buildBookCoverStyle(book, index)}
+                          onClick={() => onSelectBook?.(book)}
+                          aria-label={`Abrir ficha de ${book.title}`}
+                        >
+                          {!book.cover ? book.title : null}
+                        </button>
+                      </div>
 
                       <div className="home-reading-info">
                         <div className="home-reading-title-row">
@@ -1431,7 +1434,7 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
             <div className="home-week-chart" aria-label="Páginas leídas esta semana">
               {weekly.days.map((day) => (
                 <div key={day.date}>
-                  <span style={{ height: `${Math.max(6, (day.pages / maxDayPages) * 70)}px` }} title={`${day.pages} páginas`} />
+                  <span style={{ height: `${Math.max(6, (day.pages / maxDayPages) * 84)}px` }} title={`${day.pages} páginas`} />
                   <small>{day.label}</small>
                 </div>
               ))}
