@@ -16,7 +16,7 @@ SOURCE_FILES = (
     ("rust/vercel/api/catalog.rs", "api/catalog.rs"),
     ("rust/Cargo.toml", "rust/Cargo.toml"),
     *((name, name) for name in (
-        "rust/src/lib.rs", "rust/src/main.rs", "rust/src/original_catalog.rs",
+        "rust/src/lib.rs", "rust/src/main.rs", "rust/src/session.rs", "rust/src/library_writes.rs", "rust/src/reviews.rs", "rust/src/review_read.rs", "rust/src/clubs.rs", "rust/src/clubs_hub.rs", "rust/src/club_detail.rs", "rust/src/club_writes.rs", "rust/src/club_admin.rs", "rust/src/club_readings.rs", "rust/src/original_catalog.rs",
         "rust/src/ui.rs", "rust/static/app.css",
     )),
 )
@@ -73,10 +73,12 @@ def prepare(root, build, output, allowlist):
         "installCommand": "",
         "buildCommand": "",
         "outputDirectory": "public",
+        # Dublín: la misma región que la base de datos (Supabase, eu-west-1).
+        "regions": ["dub1"],
         "functions": {"api/catalog.rs": {"maxDuration": 30}},
         "rewrites": [
             {"source": "/librelula/images/covers/:path*", "destination": "/images/covers/:path*"},
-            *({"source": path, "destination": "/api/catalog"} for path in ["/api/catalog/books", "/api/catalog/filters", "/health"]),
+            *({"source": path, "destination": "/api/catalog"} for path in ["/api/catalog/books", "/api/catalog/filters", "/api/me", "/api/me/library", "/api/me/library/:book_id/:field", "/api/me/library/:book_id", "/api/me/reviews/:book_id", "/api/books/:book_id/reviews", "/api/clubs/public", "/api/me/clubs", "/api/me/clubs/:club_id", "/api/me/clubs/:club_id/:action", "/api/me/club-posts/:post_id/:action", "/api/me/clubs/:club_id/members/:user_id", "/api/me/club-meetings/:meeting_id", "/api/me/club-bookmarks/:bookmark_id", "/health"]),
         ],
         "redirects": [{"source": path, "destination": "/", "permanent": False} for path in ["/index.php", "/librelula/index.php"]],
     }

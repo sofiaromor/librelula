@@ -1,4 +1,12 @@
 import { supabase } from "./supabase.js";
+import {
+  createRustClub, finishRustClubReading, startRustClubReading,
+  awardRustClubBookmark, createRustClubMeeting, deleteRustClub, deleteRustClubMeeting, removeRustClubMember,
+  replaceRustClubChapters, revokeRustClubBookmark, saveRustClubPlan, saveRustClubSettings, setRustClubMemberRole,
+  updateRustClubMeeting,
+  createRustClubPost, fetchRustClubDetail, fetchRustClubsHub, joinRustClub, joinRustClubByCode, leaveRustClub,
+  markRustClubRead, moderateRustClubPost, saveRustClubProgress, toggleRustClubReaction,
+} from "./rustSessionApi.js";
 
 const PROFILE_FIELDS = "id, legacy_id, username, display_name, avatar";
 const BOOK_FIELDS = "id, title, author, cover, pages, genre, year, saga_name, saga_number";
@@ -264,6 +272,8 @@ function decorateClubs(clubs, memberships, books, memberCounts, profile) {
 }
 
 export async function getClubsHub() {
+  // Opt-in: la misma pantalla a través de la API Rust con la sesión actual.
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return fetchRustClubsHub();
   const profile = await currentProfile();
 
   const [{ data: memberships, error: membershipsError }, { data: publicClubs, error: publicError }] =
@@ -382,6 +392,9 @@ export async function createReadingClub({
   chapterCount = 10,
   nextMeetingAt = null,
 }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") {
+    return createRustClub({ name, description, visibility, bookId, chapterCount, nextMeetingAt });
+  }
   const profile = await currentProfile();
   const cleanName = String(name || "").trim();
   const safeChapters = Math.min(80, Math.max(1, Number.parseInt(chapterCount, 10) || 10));
@@ -435,6 +448,7 @@ export async function createReadingClub({
 }
 
 export async function joinReadingClub(clubId, inviteCode = "") {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return joinRustClub(clubId, inviteCode);
   const { error } = await supabase.rpc("join_reading_club", {
     p_club_id: Number(clubId),
     p_invite_code: String(inviteCode || "").trim() || null,
@@ -451,6 +465,7 @@ export async function joinReadingClubByCode(inviteCode) {
   const cleanCode = String(inviteCode || "").trim().toUpperCase();
   if (!cleanCode) throw new Error("Introduce el código de invitación.");
 
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return joinRustClubByCode(cleanCode);
   const { data, error } = await supabase.rpc("join_reading_club_by_code", {
     p_invite_code: cleanCode,
   });
@@ -459,6 +474,7 @@ export async function joinReadingClubByCode(inviteCode) {
 }
 
 export async function leaveReadingClub(clubId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return leaveRustClub(clubId);
   const { error } = await supabase.rpc("leave_reading_club", {
     p_club_id: Number(clubId),
   });
@@ -467,6 +483,7 @@ export async function leaveReadingClub(clubId) {
 }
 
 export async function updateClubProgress(clubId, currentChapter, currentPage, progress = 0) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return saveRustClubProgress(clubId, { currentChapter, currentPage, progress });
   const { error } = await supabase.rpc("update_reading_club_progress", {
     p_club_id: Number(clubId),
     p_current_chapter: Math.max(1, Number.parseInt(currentChapter, 10) || 1),
@@ -478,6 +495,7 @@ export async function updateClubProgress(clubId, currentChapter, currentPage, pr
 }
 
 export async function finishClubReading({ clubId, nextBookId = null, chapterCount = 10 }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return finishRustClubReading(clubId, { nextBookId, chapterCount });
   const cleanBookId = String(nextBookId || "").trim() || null;
   const safeChapters = Math.min(160, Math.max(1, Number.parseInt(chapterCount, 10) || 10));
   const chapters = cleanBookId
@@ -501,6 +519,7 @@ export async function finishClubReading({ clubId, nextBookId = null, chapterCoun
 }
 
 export async function startClubReading({ clubId, bookId, chapterCount = 10 }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return startRustClubReading(clubId, { bookId, chapterCount });
   const cleanBookId = String(bookId || "").trim();
   const safeChapters = Math.min(160, Math.max(1, Number.parseInt(chapterCount, 10) || 10));
 
@@ -554,6 +573,9 @@ export async function updateClubSettings({
   rules,
 }) {
   const cleanRules = (rules || []).map((rule) => String(rule || "").trim()).filter(Boolean).slice(0, 12);
+  if (import.meta.env.VITE_RUST_CLUBS === "true") {
+    return saveRustClubSettings(clubId, { name, description, visibility, bannerUrl, iconUrl, rules: cleanRules });
+  }
   const { error } = await supabase.rpc("update_reading_club_settings", {
     p_club_id: Number(clubId),
     p_name: String(name || "").trim(),
@@ -591,6 +613,7 @@ export async function replaceClubChapters(clubId, chapters = []) {
     if (row.end_page !== null) previousPage = row.end_page;
   }
 
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return replaceRustClubChapters(clubId, cleanRows);
   const { error } = await supabase.rpc("replace_reading_club_chapters", {
     p_club_id: Number(clubId),
     p_chapters: cleanRows,
@@ -607,6 +630,9 @@ export async function updateClubReadingPlan({
   intervalDays,
   chaptersPerPeriod,
 }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") {
+    return saveRustClubPlan(clubId, { enabled, unlockedChapter, nextUnlockAt, intervalDays, chaptersPerPeriod });
+  }
   const { error } = await supabase.rpc("update_reading_club_plan", {
     p_club_id: Number(clubId),
     p_enabled: Boolean(enabled),
@@ -620,6 +646,7 @@ export async function updateClubReadingPlan({
 }
 
 export async function createClubMeeting({ clubId, title, startsAt, endsAt = null, location = "", description = "", eventType = "meeting" }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return createRustClubMeeting(clubId, { title, startsAt, endsAt, location, description, eventType });
   const profile = await currentProfile();
   const { data, error } = await supabase
     .from("reading_club_meetings")
@@ -640,6 +667,7 @@ export async function createClubMeeting({ clubId, title, startsAt, endsAt = null
 }
 
 export async function updateClubMeeting(meetingId, values) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return updateRustClubMeeting(meetingId, values);
   const { error } = await supabase
     .from("reading_club_meetings")
     .update({
@@ -656,12 +684,14 @@ export async function updateClubMeeting(meetingId, values) {
 }
 
 export async function deleteClubMeeting(meetingId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return deleteRustClubMeeting(meetingId);
   const { error } = await supabase.from("reading_club_meetings").delete().eq("id", Number(meetingId));
   if (error) throw new Error(error.message || "No se pudo eliminar el evento.");
   return true;
 }
 
 export async function setClubMemberRole(clubId, userId, role) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return setRustClubMemberRole(clubId, userId, role);
   const { error } = await supabase.rpc("set_reading_club_member_role", {
     p_club_id: Number(clubId),
     p_user_id: userId,
@@ -672,6 +702,7 @@ export async function setClubMemberRole(clubId, userId, role) {
 }
 
 export async function removeClubMember(clubId, userId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return removeRustClubMember(clubId, userId);
   const { error } = await supabase.rpc("remove_reading_club_member", {
     p_club_id: Number(clubId),
     p_user_id: userId,
@@ -681,6 +712,7 @@ export async function removeClubMember(clubId, userId) {
 }
 
 export async function deleteReadingClub(clubId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return deleteRustClub(clubId);
   const { error } = await supabase.rpc("delete_reading_club", { p_club_id: Number(clubId) });
   if (error) throw new Error(error.message || "No se pudo eliminar el club.");
   return true;
@@ -723,6 +755,22 @@ export async function createClubPost({
   imageFile = null,
   containsSpoilers = false,
 }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") {
+    // La imagen se sigue subiendo a Storage desde el navegador.
+    const imagePath = imageFile ? await uploadClubPostImage(clubId, imageFile) : "";
+    try {
+      return await createRustClubPost(clubId, {
+        channel, chapterNumber, parentPostId, content, quoteText, imagePath, containsSpoilers,
+      });
+    } catch (error) {
+      // Solo se borra si Rust rechazó el mensaje: tras un fallo de red o del
+      // servidor podría haberse publicado y quedarse sin imagen.
+      if (imagePath && error.status >= 400 && error.status < 500) {
+        await supabase.storage.from("club-media").remove([imagePath]);
+      }
+      throw error;
+    }
+  }
   const profile = await currentProfile();
   const isChapter = channel === "chapter";
   const cleanParentPostId = parentPostId ? Number.parseInt(parentPostId, 10) : null;
@@ -780,6 +828,7 @@ export async function createClubPost({
 }
 
 export async function toggleClubPostReaction(postId, reaction = "heart") {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return toggleRustClubReaction(postId, reaction);
   const profile = await currentProfile();
   const safeReaction = reaction === "leaf" ? "leaf" : "heart";
   const { data: existing, error: findError } = await supabase
@@ -814,6 +863,7 @@ export async function toggleClubPostReaction(postId, reaction = "heart") {
 
 export async function moderateClubPost(postId, action) {
   const safeAction = ["delete", "spoiler", "safe"].includes(action) ? action : "spoiler";
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return moderateRustClubPost(postId, safeAction);
   const { error } = await supabase.rpc("moderate_reading_club_post", {
     p_post_id: Number(postId),
     p_action: safeAction,
@@ -823,6 +873,7 @@ export async function moderateClubPost(postId, action) {
 }
 
 export async function awardClubBookmark(clubId, userId, label, description = "") {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return awardRustClubBookmark(clubId, userId, label, description);
   const { data, error } = await supabase.rpc("award_reading_club_bookmark", {
     p_club_id: Number(clubId),
     p_user_id: userId,
@@ -834,6 +885,7 @@ export async function awardClubBookmark(clubId, userId, label, description = "")
 }
 
 export async function revokeClubBookmark(achievementId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return revokeRustClubBookmark(achievementId);
   const { error } = await supabase.rpc("revoke_reading_club_bookmark", {
     p_achievement_id: Number(achievementId),
   });
@@ -842,6 +894,8 @@ export async function revokeClubBookmark(achievementId) {
 }
 
 export async function getClubDetail(clubId) {
+  // Opt-in: la ficha a través de la API Rust, con el bloqueo de spoilers en el servidor.
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return fetchRustClubDetail(clubId);
   const profile = await currentProfile();
   const id = Number(clubId);
 
@@ -1018,6 +1072,7 @@ export async function getClubDetail(clubId) {
 }
 
 export async function markClubGeneralChatRead(clubId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return markRustClubRead(clubId);
   const { error } = await supabase.rpc("mark_reading_club_general_chat_read", {
     p_club_id: Number(clubId),
   });

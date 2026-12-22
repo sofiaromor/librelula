@@ -1,5 +1,6 @@
 ﻿import { supabase } from "./supabase.js";
 import { attachLibraryVisuals } from "./bookVisualsApi.js";
+import { fetchRustMyLibrary, saveRustBookScore } from "./rustSessionApi.js";
 import {
   buildSpineStoragePath,
   LIBRARY_SPINE_BUCKET,
@@ -137,6 +138,13 @@ async function attachPersonalSpines(items) {
 }
 
 export async function getMyLibrary() {
+  // Opt-in: perfil y filas base desde Rust; lomos y ediciones visuales siguen igual.
+  if (import.meta.env.VITE_RUST_LIBRARY === "true") {
+    const { profile, items: baseItems } = await fetchRustMyLibrary();
+    if (!profile?.legacy_id) return { profile, items: [], counts: buildLibraryCounts([]) };
+    return decorateLibraryItems(profile, baseItems);
+  }
+
   const profile = await getCurrentProfile();
 
   if (!profile?.legacy_id) {
@@ -182,6 +190,10 @@ export async function getMyLibrary() {
     ...item,
     book: item.books,
   }));
+  return decorateLibraryItems(profile, baseItems);
+}
+
+async function decorateLibraryItems(profile, baseItems) {
   const [personal, visuals] = await Promise.all([
     attachPersonalSpines(baseItems),
     attachLibraryVisuals(baseItems),
@@ -221,6 +233,11 @@ export async function updateLibraryScore({ legacyUserId, bookId, score }) {
 
   if (!legacyUserId || !bookId || safeScore < 1 || safeScore > 5) {
     throw new Error("No se pudo guardar la puntuación.");
+  }
+
+  if (import.meta.env.VITE_RUST_LIBRARY === "true") {
+    await saveRustBookScore(bookId, safeScore);
+    return;
   }
 
   const { error } = await supabase
