@@ -60,7 +60,7 @@ export default function LibraryBook3D({ item, edition, compact = false, objectRe
         <span className="book3d-cover-gloss" />
       </span>
       <span className="book3d-face is-back">
-        <span className="book3d-back-copy"><small>Entre estas páginas</small><strong>{book.title || "Libro"}</strong><span>{String(book.synopsis || "Esta edición aún no tiene sinopsis.").replace(/<[^>]*>/g, " ")}</span><em>{book.author || ""}</em></span>
+        <span className="book3d-back-copy">{String(book.synopsis || "Esta edición aún no tiene sinopsis.").replace(/<[^>]*>/g, " ").trim()}</span>
       </span>
       <span className="book3d-face is-spine">
         {personal ? <BookFaceTexture src={personal} crop={item.personal_spine_crop} /> : null}

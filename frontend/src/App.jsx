@@ -81,9 +81,7 @@ export default function App() {
   const [newBookTitle, setNewBookTitle] = useState("");
   const [bookReviewIntent, setBookReviewIntent] = useState(false);
   const [catalogSearchKey, setCatalogSearchKey] = useState(0);
-  const [navBookSearch, setNavBookSearch] = useState(
-    () => new URLSearchParams(window.location.search).get("q") || "",
-  );
+  const [navBookSearch, setNavBookSearch] = useState("");
   const [navBookSuggestions, setNavBookSuggestions] = useState([]);
   const [navBookSuggestionsOpen, setNavBookSuggestionsOpen] = useState(false);
   const [navBookSuggestionsLoading, setNavBookSuggestionsLoading] = useState(false);
@@ -203,9 +201,13 @@ useEffect(() => {
   function closeNavigation() {
     setNavOpen(false);
     setUserMenuOpen(false);
+    setNavBookSearch("");
+    setNavBookSuggestions([]);
+    setNavBookSuggestionsOpen(false);
+    setNavBookSuggestionsLoading(false);
   }
 
-  function updateBookQuery(bookId = null) {
+  function updateBookQuery(bookId = null, { resetSearch = false } = {}) {
     const url = new URL(window.location.href);
 
     url.searchParams.delete("profile");
@@ -214,12 +216,17 @@ useEffect(() => {
 
     if (bookId) {
       url.searchParams.set("book", String(bookId));
-      url.searchParams.delete("q");
     } else {
       url.searchParams.delete("book");
     }
 
+    const hadSearch = url.searchParams.has("q");
+    if ((bookId || resetSearch) && hadSearch) {
+      url.searchParams.delete("q");
+      url.searchParams.delete("page");
+    }
     window.history.replaceState({}, "", url);
+    return hadSearch;
   }
 
   function updateProfileRoute(profileId, tab = "summary") {
@@ -253,7 +260,7 @@ useEffect(() => {
 
     closeNavigation();
 
-    updateBookQuery();
+    updateBookQuery(null, { resetSearch: true });
 
     setSelectedBook(null);
 
@@ -272,7 +279,9 @@ useEffect(() => {
 
   function openCatalog() {
     closeNavigation();
-    updateBookQuery();
+    if (updateBookQuery(null, { resetSearch: true })) {
+      setCatalogSearchKey((current) => current + 1);
+    }
     setSelectedBook(null);
     setSelectedSaga(null);
     setSelectedCollection(null);
@@ -577,10 +586,6 @@ useEffect(() => {
   function openNavBookSuggestion(book) {
     if (!book?.id) return;
 
-    setNavBookSearch(book.title || "");
-    setNavBookSuggestions([]);
-    setNavBookSuggestionsOpen(false);
-
     const backPage =
       page === "home"
         ? "home"
@@ -601,7 +606,6 @@ useEffect(() => {
     event.preventDefault();
 
     const cleanSearch = navBookSearch.trim();
-    setNavBookSuggestionsOpen(false);
     const url = new URL(window.location.href);
 
     url.searchParams.delete("book");
@@ -879,6 +883,7 @@ useEffect(() => {
               <input
                 type="search"
                 value={navBookSearch}
+                autoComplete="off"
                 onChange={(event) => {
                   const value = event.target.value;
                   setNavBookSearch(value);
