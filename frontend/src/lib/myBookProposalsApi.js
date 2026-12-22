@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { getRustMyBookProposals } from "./rustNotebookApi.js";
 
 const PROPOSAL_SELECT = `
   id,
@@ -14,6 +15,8 @@ const PROPOSAL_SELECT = `
 `;
 
 export async function getMyBookProposals() {
+  if (import.meta.env.VITE_RUST_NOTEBOOK === "true") return getRustMyBookProposals();
+
   const {
     data: { user },
     error: userError,
