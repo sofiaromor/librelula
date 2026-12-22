@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { createRustBookPostit, deleteRustBookPostit, getRustBookPostits } from "./rustNotebookApi.js";
 
 const VALID_POSTIT_COLORS = new Set([
   "yellow",
@@ -82,6 +83,8 @@ async function getCurrentLegacyUserId() {
 }
 
 export async function getBookPostits({ bookId }) {
+  if (import.meta.env.VITE_RUST_NOTEBOOK === "true") return getRustBookPostits({ bookId }, normalizePostit);
+
   const legacyUserId = await getCurrentLegacyUserId();
 
   if (!legacyUserId) {
@@ -112,6 +115,8 @@ export async function getBookPostits({ bookId }) {
 }
 
 export async function createBookPostit({ book_id, quote, page, color }) {
+  if (import.meta.env.VITE_RUST_NOTEBOOK === "true") return createRustBookPostit({ book_id, quote, page, color }, normalizePostit);
+
   const legacyUserId = await getCurrentLegacyUserId();
 
   if (!legacyUserId) {
@@ -148,6 +153,8 @@ export async function createBookPostit({ book_id, quote, page, color }) {
 }
 
 export async function deleteBookPostit({ id }) {
+  if (import.meta.env.VITE_RUST_NOTEBOOK === "true") return deleteRustBookPostit({ id });
+
   const legacyUserId = await getCurrentLegacyUserId();
 
   if (!legacyUserId) {
