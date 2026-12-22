@@ -2072,7 +2072,7 @@
 }
 
 .catalog-browser-layout {
-  scroll-margin-top: 18px;
+  scroll-margin-top: 104px;
   margin-top: 22px;
   display: grid;
   grid-template-columns: 225px minmax(0, 1fr);
@@ -2082,7 +2082,7 @@
 
 .catalog-sidebar {
   position: sticky;
-  top: 18px;
+  top: 104px;
 }
 
 .catalog-sidebar .catalog-filter-stack {
