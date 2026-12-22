@@ -15,6 +15,7 @@ mod club_writes;
 mod clubs;
 mod clubs_hub;
 mod collections;
+mod editor;
 mod explore;
 mod home;
 mod library_writes;
@@ -236,6 +237,7 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
         .merge(profile::routes())
         .merge(collections::routes())
         .merge(notebook::routes())
+        .merge(editor::routes())
         .merge(explore::routes())
         .route(
             "/health",

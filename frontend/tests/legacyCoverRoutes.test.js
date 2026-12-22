@@ -16,7 +16,7 @@ test("cover compatibility is scoped and retains the existing PHP entry redirects
   for (const rule of config.rewrites || []) {
     if (rule.destination === "/api/catalog") {
       // Servicios de Rust: solo rutas propias de la API, nunca páginas ni imágenes.
-      assert.match(rule.source, /^\/(?:api\/(?:catalog|me|books|clubs|profiles|collections|notebook|explore)(?:\/|$)|health$)/);
+      assert.match(rule.source, /^\/(?:api\/(?:catalog|me|books|clubs|profiles|collections|notebook|explore|editor)(?:\/|$)|health$)/);
       continue;
     }
     assert.equal(rule.source, "/librelula/images/covers/:path*");
