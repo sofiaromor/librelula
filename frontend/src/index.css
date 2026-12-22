@@ -127,19 +127,6 @@ button {
   width: 100%;
 }
 
-.books-hero {
-  min-height: 190px;
-  padding: clamp(26px, 5vw, 48px);
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 30px;
-  border: 1px solid var(--line);
-  border-radius: 28px;
-  background: rgba(255, 253, 249, .9);
-  box-shadow: 0 16px 44px rgba(67, 44, 27, .06);
-}
-
 .catalog-kicker {
   display: block;
   margin-bottom: 7px;
@@ -148,19 +135,6 @@ button {
   font-weight: 600;
   letter-spacing: .14em;
   text-transform: uppercase;
-}
-
-.books-hero h1 {
-  margin: 0;
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(2.5rem, 6vw, 4.8rem);
-  font-weight: 600;
-  letter-spacing: -.045em;
-}
-
-.books-hero p {
-  margin: 8px 0 0;
-  color: var(--muted);
 }
 
 .catalog-search {
@@ -414,11 +388,6 @@ button {
 
   .catalog-account {
     justify-self: end;
-  }
-
-  .books-hero {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .catalog-search {
