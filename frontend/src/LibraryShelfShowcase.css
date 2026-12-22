@@ -4,8 +4,8 @@
   inset: 0;
   overflow: auto;
   background:
-    radial-gradient(circle at 12% 0%, rgba(201, 164, 127, .16), transparent 28rem),
-    linear-gradient(180deg, #fbf6ef, #f4eadf);
+    radial-gradient(60rem 30rem at 50% -6rem, rgba(255, 214, 150, .5), transparent 70%),
+    var(--lib-wall);
   color: var(--ink);
 }
 
@@ -215,14 +215,12 @@
 
 .library-showcase-row {
   position: relative;
-  min-height: 282px;
-  padding: 12px 10px 30px;
-  display: flex;
-  align-items: end;
+  padding: 26px 20px 16px;
 }
 
 .library-showcase-row.is-spines {
-  min-height: 250px;
+  padding-top: 42px;
+  padding-bottom: 14px;
 }
 
 .library-showcase-books {
@@ -230,42 +228,14 @@
   z-index: 2;
   width: 100%;
   display: flex;
-  align-items: end;
+  align-items: start;
   justify-content: center;
   gap: clamp(8px, 1.2vw, 16px);
 }
 
 .library-showcase-row.is-spines .library-showcase-books {
+  align-items: end;
   gap: 3px;
-}
-
-.library-showcase-wood {
-  position: absolute;
-  z-index: 1;
-  right: 0;
-  bottom: 8px;
-  left: 0;
-  height: 19px;
-  border: 1px solid rgba(95, 61, 39, .28);
-  border-radius: 5px 5px 9px 9px;
-  background:
-    linear-gradient(180deg, rgba(255,255,255,.22), transparent 18%),
-    linear-gradient(180deg, #cba47f, #ae805c 55%, #80583f);
-  box-shadow:
-    0 8px 13px rgba(67, 44, 27, .18),
-    inset 0 1px rgba(255,255,255,.32);
-}
-
-.library-showcase-wood::after {
-  content: "";
-  position: absolute;
-  right: 7px;
-  bottom: -8px;
-  left: 7px;
-  height: 8px;
-  border-radius: 0 0 8px 8px;
-  background: #6f4934;
-  opacity: .8;
 }
 
 .library-showcase-cover-card {
@@ -296,17 +266,17 @@
   aspect-ratio: 2 / 3;
   display: block;
   object-fit: cover;
-  border-radius: 10px 10px 4px 4px;
+  border-radius: 4px 6px 2px 2px;
   background: var(--cream);
-  box-shadow: 0 11px 24px rgba(67, 44, 27, .18);
+  box-shadow: 7px 0 16px -2px rgba(30, 15, 8, .6);
   transition: transform .16s ease, box-shadow .16s ease;
 }
 
 .library-showcase-cover-visual > .book3d-interactive {
   width: 100%;
   aspect-ratio: 2 / 3;
-  border-radius: 10px 10px 4px 4px;
-  box-shadow: 0 11px 24px rgba(67, 44, 27, .18);
+  border-radius: 4px 6px 2px 2px;
+  box-shadow: 7px 0 16px -2px rgba(30, 15, 8, .6);
   transition: transform .16s ease, box-shadow .16s ease;
 }
 
@@ -325,7 +295,7 @@
 .library-showcase-cover-copy {
   min-width: 0;
   width: 100%;
-  padding: 0;
+  padding: 16px 0 0;
   border: 0;
   background: transparent;
   color: inherit;
@@ -358,19 +328,18 @@
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  color: rgba(120, 101, 84, .26);
+  color: rgba(255, 240, 215, .42);
   font-size: .95rem;
   line-height: 1;
-  filter: drop-shadow(0 1px 1px rgba(255, 253, 249, .72));
   pointer-events: none;
 }
 
 .library-showcase-photo-score > span.is-filled {
-  color: #ad7331;
+  color: #ffd68a;
 }
 
 .library-showcase-photo-score > span.is-half {
-  background: linear-gradient(90deg, #ad7331 50%, rgba(120, 101, 84, .26) 50%);
+  background: linear-gradient(90deg, #ffd68a 50%, rgba(255, 240, 215, .42) 50%);
   background-clip: text;
   color: transparent;
   -webkit-background-clip: text;
@@ -380,8 +349,16 @@
   position: static;
   flex-direction: row;
   gap: 1px;
+  color: rgba(120, 101, 84, .26);
   font-size: .78rem;
-  filter: none;
+}
+
+.library-showcase-photo-score.is-horizontal > span.is-filled {
+  color: #ad7331;
+}
+
+.library-showcase-photo-score.is-horizontal > span.is-half {
+  background-image: linear-gradient(90deg, #ad7331 50%, rgba(120, 101, 84, .26) 50%);
 }
 
 .library-showcase-rating-group {
@@ -517,8 +494,8 @@
 .library-showcase.is-photo-mode {
   cursor: pointer;
   background:
-    radial-gradient(circle at 50% -10%, rgba(220, 188, 154, .2), transparent 30rem),
-    #f8f0e6;
+    radial-gradient(60rem 30rem at 50% -6rem, rgba(255, 214, 150, .5), transparent 70%),
+    var(--lib-wall);
 }
 
 .library-showcase.is-photo-mode .library-showcase-header {
@@ -679,12 +656,11 @@
   }
 
   .library-showcase-row {
-    min-height: 224px;
-    padding: 8px 3px 27px;
+    padding: 18px 10px 14px;
   }
 
   .library-showcase-row.is-spines {
-    min-height: 208px;
+    padding: 38px 6px 14px;
   }
 
   .library-showcase-books {
@@ -737,10 +713,6 @@
 
   .library-showcase-cover-copy {
     display: none;
-  }
-
-  .library-showcase-row {
-    min-height: 215px;
   }
 
   .library-showcase.is-photo-mode .library-showcase-photo-exit-hint {
