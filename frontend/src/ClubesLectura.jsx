@@ -31,6 +31,7 @@ import {
 } from "./lib/clubsApi.js";
 import ClubsIcon from "./ClubsIcon.jsx";
 import "./ClubesLectura.css";
+import "./Biblioteca.css";
 import "./ClubesDiseno.css";
 
 const DEFAULT_AVATAR = "images/avatar/avatar1.png";
