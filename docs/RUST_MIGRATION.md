@@ -148,4 +148,12 @@ Cuarto servicio: las acciones de una socia (`rust/src/club_writes.rs`).
 - Diferencias con la web: una acción de moderación desconocida se rechaza en vez de marcar el mensaje como spoiler, y los límites de 2.000 caracteres por mensaje y 500 por cita también se comprueban en el servidor.
 - Usa el mismo interruptor `VITE_RUST_CLUBS`.
 
-Pendiente en clubes: crear clubes, citas, gestión de miembros, ajustes, capítulos y plan, lecturas y marcapáginas.
+Quinto servicio: la gestión del club (`rust/src/club_admin.rs`).
+- Citas: `POST /api/me/clubs/{club_id}/meetings`, `PUT` y `DELETE /api/me/club-meetings/{meeting_id}`.
+- Miembros: `PUT` (rol) y `DELETE /api/me/clubs/{club_id}/members/{user_id}`.
+- Club: `PUT .../settings`, `PUT .../chapters`, `PUT .../plan` y `DELETE /api/me/clubs/{club_id}`.
+- Marcapáginas: `POST .../bookmarks` y `DELETE /api/me/club-bookmarks/{bookmark_id}`.
+- Diferencias con la web: editar o borrar una cita sin permiso es un error 404, no un falso «guardado»; la visibilidad debe ser explícita; más de 160 capítulos se rechazan en vez de recortarse.
+- Usa el mismo interruptor `VITE_RUST_CLUBS`.
+
+Pendiente en clubes: crear clubes, y cerrar o empezar lecturas.

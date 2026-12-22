@@ -76,7 +76,7 @@ pub(crate) fn bearer_token(headers: &HeaderMap) -> Option<&str> {
     valid.then_some(token)
 }
 
-fn safe_uuid(id: &str) -> bool {
+pub(crate) fn safe_uuid(id: &str) -> bool {
     id.len() == 36
         && id.bytes().enumerate().all(|(i, b)| {
             matches!(i, 8 | 13 | 18 | 23) == (b == b'-') && (b == b'-' || b.is_ascii_hexdigit())
