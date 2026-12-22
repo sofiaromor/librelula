@@ -169,49 +169,6 @@ function relativeTime(value) {
   return `hace ${days} día${days === 1 ? "" : "s"}`;
 }
 
-function chatDateKey(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return [date.getFullYear(), date.getMonth(), date.getDate()].join("-");
-}
-
-function chatDayLabel(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Conversación";
-
-  const today = new Date();
-  const todayKey = chatDateKey(today);
-  const yesterday = new Date(today);
-  yesterday.setDate(today.getDate() - 1);
-  const dateKey = chatDateKey(date);
-
-  if (dateKey === todayKey) return "Hoy";
-  if (dateKey === chatDateKey(yesterday)) return "Ayer";
-
-  return new Intl.DateTimeFormat("es-ES", {
-    day: "numeric",
-    month: "short",
-    year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
-  }).format(date).replace(".", "");
-}
-
-function chatTime(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("es-ES", {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function chatPreviewText(post) {
-  if (!post) return "Todavía no hay mensajes";
-  if (post.image_url) return "Imagen compartida";
-  if (post.quote_text) return `«${post.quote_text}»`;
-  return post.content || "Mensaje compartido";
-}
-
 function AvatarStack({ members = [], limit = 5, extra = 0, onOpenProfile, clubId = null }) {
   const visible = members.slice(0, limit);
   return (
@@ -285,14 +242,6 @@ function ClubIcon({ club, className = "" }) {
   );
 }
 
-function ChatAvatar({ club, chapterNumber = null }) {
-  if (chapterNumber !== null) {
-    return <span className="club-chat-list-avatar is-chapter" aria-hidden="true">{chapterNumber}</span>;
-  }
-
-  return <ClubIcon club={club} className="club-chat-list-avatar" />;
-}
-
 function ClubChatPanel({ kicker, title, onClose, children, className = "" }) {
   const dialogRef = useRef(null);
 
@@ -323,157 +272,110 @@ function ClubChatPanel({ kicker, title, onClose, children, className = "" }) {
   );
 }
 
+function chapterName(chapter, number) {
+  const title = String(chapter?.title || "").trim();
+  return title && title.toLocaleLowerCase() !== `capítulo ${number}` ? `Capítulo ${number}: ${title}` : `Capítulo ${number}`;
+}
+
 function ClubChatList({
-  club,
   chapters = [],
   visibleChapters = chapters,
   posts = [],
-  members = [],
   selectedChannel = "general",
   selectedChapter = 1,
   generalUnreadCount = 0,
   currentChapter = 1,
   unlockedChapter = 1,
   isAdmin = false,
-  mobileOpen = false,
-  onCloseMobile,
   onSelect,
-  onOpenProfile,
 }) {
-  const [query, setQuery] = useState("");
+  const activeRef = useRef(null);
   const selectedKey = selectedChannel === "general" ? "general" : `chapter:${selectedChapter}`;
-  const conversations = useMemo(() => {
-    const latestPost = (rows) => [...rows]
-      .sort((first, second) => new Date(first.created_at).getTime() - new Date(second.created_at).getTime())
-      .at(-1) || null;
-    const generalPosts = posts.filter((post) => post.channel === "general");
-    const generalLastPost = latestPost(generalPosts);
 
-    const chapterConversations = visibleChapters.map((chapter) => {
-      const chapterNumber = Number(chapter.chapter_number);
-      const chapterPosts = posts.filter(
-        (post) => post.channel === "chapter" && Number(post.chapter_number) === chapterNumber,
-      );
-      const planLocked = chapterNumber > unlockedChapter;
-      const progressLocked = !isAdmin && chapterNumber > currentChapter;
+  useEffect(() => {
+    const item = activeRef.current;
+    const row = item?.parentElement;
+    if (row) row.scrollLeft = item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2;
+  }, [selectedKey]);
 
+  const conversations = [
+    { key: "general", channel: "general", chapterNumber: null, label: "General", name: "Conversación general", unread: generalUnreadCount },
+    ...visibleChapters.map((chapter) => {
+      const number = Number(chapter.chapter_number);
+      const planLocked = number > unlockedChapter;
       return {
-        key: `chapter:${chapterNumber}`,
-        lastPost: latestPost(chapterPosts),
+        key: `chapter:${number}`,
         channel: "chapter",
-        chapterNumber,
-        title: `Capítulo ${chapterNumber}`,
-        subtitle: chapter.title || "Conversación de lectura",
-        preview: chapterPosts.length
-          ? `${displayName(latestPost(chapterPosts)?.profile)}: ${chatPreviewText(latestPost(chapterPosts))}`
-          : "Todavía no hay mensajes",
-        timestamp: latestPost(chapterPosts)?.created_at || null,
-        count: chapterPosts.length,
-        locked: planLocked || progressLocked,
-        lockedReason: planLocked ? "El club aún no lo ha abierto" : `Se abre cuando llegues al capítulo ${chapterNumber}`,
+        chapterNumber: number,
+        label: `Cap. ${number}`,
+        name: chapterName(chapter, number),
+        count: posts.filter((post) => post.channel === "chapter" && Number(post.chapter_number) === number).length,
+        locked: planLocked || (!isAdmin && number > currentChapter),
+        lockedReason: planLocked ? "el club aún no lo ha abierto" : "se abre cuando llegues",
       };
-    });
-
-    return [
-      {
-        key: "general",
-        lastPost: generalLastPost,
-        channel: "general",
-        chapterNumber: null,
-        title: "Chat general",
-        subtitle: `${members.length} miembros · conversación abierta`,
-        preview: generalLastPost
-          ? `${displayName(generalLastPost.profile)}: ${chatPreviewText(generalLastPost)}`
-          : "Da la bienvenida al club",
-        timestamp: generalLastPost?.created_at || null,
-        count: generalPosts.length,
-        unread: generalUnreadCount,
-        locked: false,
-      },
-      ...chapterConversations,
-    ];
-  }, [currentChapter, generalUnreadCount, isAdmin, members.length, posts, unlockedChapter, visibleChapters]);
-
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  const filteredConversations = normalizedQuery
-    ? conversations.filter((conversation) => [conversation.title, conversation.subtitle, conversation.preview]
-      .join(" ")
-      .toLocaleLowerCase()
-      .includes(normalizedQuery))
-    : conversations;
+    }),
+  ];
 
   return (
-    <aside
-      className={`club-chat-list-panel${mobileOpen ? " is-mobile-open" : ""}`}
-      aria-label="Conversaciones del club"
-    >
-      <header className="club-chat-list-header">
-        <div>
-          <h2>Conversaciones</h2>
-        </div>
-        <button
-          type="button"
-          className="club-chat-mobile-close"
-          onClick={onCloseMobile}
-          aria-label="Cerrar lista de conversaciones"
-        >
-          ×
-        </button>
-      </header>
-
-      <label className="club-chat-search">
-        <ClubsIcon name="search" />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar conversación"
-          aria-label="Buscar conversación"
-        />
-        {query && (
-          <button type="button" onClick={() => setQuery("")} aria-label="Limpiar búsqueda">
-            ×
+    <nav className="cl-chapters" aria-label="Conversaciones del club">
+      {conversations.map((item) => {
+        const active = item.key === selectedKey;
+        const hint = item.locked ? `${item.name} (${item.lockedReason})` : item.name;
+        return (
+          <button
+            key={item.key}
+            ref={active ? activeRef : undefined}
+            type="button"
+            title={hint}
+            aria-label={item.unread > 0 ? `${hint}, ${item.unread} sin leer` : hint}
+            aria-current={active ? "page" : undefined}
+            disabled={item.locked}
+            onClick={() => onSelect(item)}
+          >
+            {item.locked && <ClubsIcon name="lock" />}
+            {item.label}
+            {!item.locked && item.count > 0 && <small>{item.count}</small>}
+            {item.unread > 0 && <b>{item.unread > 99 ? "99+" : item.unread}</b>}
           </button>
-        )}
-      </label>
+        );
+      })}
+    </nav>
+  );
+}
 
-      <div className="club-chat-list" role="list" aria-label="Lista de chats">
-        {filteredConversations.map((conversation) => {
-          const active = conversation.key === selectedKey;
-          return (
-            <div
-              key={conversation.key}
-              className={`club-chat-list-item${active ? " is-active" : ""}${conversation.locked ? " is-locked" : ""}`}
-            >
-              <button type="button" className="club-chat-open-conversation" aria-label={`Abrir ${conversation.title}`} aria-current={active ? "page" : undefined} disabled={conversation.locked} onClick={() => onSelect(conversation)} />
-              <ChatAvatar club={club} chapterNumber={conversation.chapterNumber} />
-              <span className="club-chat-list-copy">
-                <span className="club-chat-list-title-row">
-                  <strong>{conversation.title}</strong>
-                  {conversation.timestamp && <time dateTime={conversation.timestamp}>{chatTime(conversation.timestamp)}</time>}
-                </span>
-                <span className="club-chat-list-subtitle">{conversation.subtitle}</span>
-                <span className="club-chat-list-preview">{conversation.locked ? conversation.lockedReason : conversation.lastPost ? <><ProfileLink profileId={conversation.lastPost.user_id} username={displayName(conversation.lastPost.profile)} onOpenProfile={onOpenProfile} clubId={club.id}>{displayName(conversation.lastPost.profile)}</ProfileLink>{": "}{chatPreviewText(conversation.lastPost)}</> : conversation.preview}</span>
-              </span>
-              <span className="club-chat-list-meta">
-                {conversation.locked && <span className="club-chat-lock" aria-label="Conversación bloqueada"><ClubsIcon name="lock" /></span>}
-                {!conversation.locked && conversation.unread > 0 && (
-                  <span className="club-chat-unread" aria-label={`${conversation.unread} mensajes sin leer`}>
-                    {conversation.unread > 99 ? "99+" : conversation.unread}
-                  </span>
-                )}
-              </span>
-            </div>
-          );
-        })}
-        {filteredConversations.length === 0 && (
-          <div className="club-chat-list-empty">
-            <span aria-hidden="true"><ClubsIcon name="search" /></span>
-            <strong>No encontramos ese chat</strong>
-            <p>Prueba con «general» o con el nombre de un capítulo.</p>
-          </div>
-        )}
-      </div>
+function ClubPulse({ club, members, nextDate, meeting, onOpenProfile, onOpenPanel }) {
+  const readers = members
+    .map((member) => ({ member, progress: memberProgress(member, club.book?.pages) }))
+    .sort((first, second) => second.progress - first.progress)
+    .slice(0, 6);
+
+  return (
+    <aside className="cl-pulse" aria-label="Cómo va el club">
+      {nextDate && (
+        <button type="button" className="cl-pulse-date" onClick={() => onOpenPanel("calendar")}>
+          <b>{nextDate.day}<small>{nextDate.month}</small></b>
+          <span><strong>{meeting?.title || "Próxima sesión"}</strong>{nextDate.time}</span>
+        </button>
+      )}
+      {club.book && (
+        <section>
+          <h2>Por dónde vais</h2>
+          <ul>
+            {readers.map(({ member, progress }) => (
+              <li key={member.user_id}>
+                <ProfileLink profileId={member.user_id} username={displayName(member.profile)} clubId={club.id} onOpenProfile={onOpenProfile}>
+                  <AvatarImage className="cl-avatar" profile={member.profile} />
+                </ProfileLink>
+                <div className="cl-progress">
+                  <span><strong>{displayName(member.profile)}</strong>{progress}%</span>
+                  <i><b style={{ width: `${progress}%` }} /></i>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {members.length > readers.length && <button type="button" className="cl-link" onClick={() => onOpenPanel("members")}>Ver a las {members.length} personas</button>}
+        </section>
+      )}
     </aside>
   );
 }
@@ -485,8 +387,6 @@ function ClubHeader({
   myProgress = 0,
   currentChapter = 1,
   collectiveProgress = 0,
-  meeting,
-  nextPlanSession,
   libraryCount = 0,
   achievementCount = 0,
   onBack,
@@ -495,13 +395,11 @@ function ClubHeader({
   onOpenSettings,
   onOpenProfile,
   onSelectBook,
+  view = "chat",
+  nextDate,
 }) {
-  const nextDate = compactDate(meeting?.starts_at || nextPlanSession);
-  const rhythms = [
-    { key: "me", label: "Tú", value: myProgress, detail: `cap. ${currentChapter}` },
-    { key: "club", label: "El club", value: collectiveProgress, detail: "de media" },
-  ];
   const sections = [
+    { panel: "chat", icon: "chat", label: "Conversación", value: "" },
     { panel: "calendar", icon: "calendar", label: "Calendario", value: nextDate ? `${nextDate.day} ${nextDate.month}` : "" },
     { panel: "members", icon: "users", label: "Miembros", value: members.length },
     { panel: "shelf", icon: "shelf", label: "Estantería", value: libraryCount || "" },
@@ -519,38 +417,44 @@ function ClubHeader({
         </div>
       </div>
 
-      <div className="cl-head-main">
+      {(club.banner_asset_url || club.banner_url) && (
+        <img className="cl-banner" src={assetUrl(club.banner_asset_url || club.banner_url)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />
+      )}
+      <div className="cl-club is-lead cl-hero">
         <BookCover book={club.book} className="cl-cover" onOpen={onSelectBook} />
-        <div className="cl-head-copy">
-          <div className="cl-head-title">
+        <div className="cl-club-body">
+          <div className="cl-hero-title">
+            {(club.icon_asset_url || club.icon_url) && <ClubIcon club={club} className="cl-avatar" />}
             <h1>{club.name}</h1>
-            <AvatarStack members={members} limit={5} onOpenProfile={onOpenProfile} clubId={club.id} />
           </div>
+          {club.description && <p className="cl-club-description">{club.description}</p>}
           {club.book ? (
             <>
-              <p className="cl-head-book">Leyendo <strong>{club.book.title}</strong>{bookAuthor(club.book) && <> · {bookAuthor(club.book)}</>}</p>
-              <div className="cl-head-rhythm">
-                {rhythms.map((rhythm) => (
-                  <div key={rhythm.key} className={`cl-progress is-${rhythm.key}`}>
-                    <span>{rhythm.label}<b>{rhythm.value}%</b><small>{rhythm.detail}</small></span>
-                    <i role="progressbar" aria-label={`Avance: ${rhythm.label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={rhythm.value}><b style={{ width: `${rhythm.value}%` }} /></i>
-                  </div>
-                ))}
-                <button type="button" className="cl-button" onClick={() => onOpenPanel("progress")}>Actualizar avance</button>
+              <p className="cl-club-book"><strong>{club.book.title}</strong><span>{bookAuthor(club.book)}</span></p>
+              <div className="cl-progress cl-race">
+                <i role="progressbar" aria-label="Tu avance" aria-valuemin={0} aria-valuemax={100} aria-valuenow={myProgress}>
+                  <b style={{ width: `${myProgress}%` }} />
+                  {members.length > 1 && <em style={{ left: `${collectiveProgress}%` }} />}
+                </i>
+                <span>
+                  <strong>{myProgress >= 100 ? "Lo has terminado" : myProgress > 0 ? `Llevas el ${myProgress}% · capítulo ${currentChapter}` : "Sin empezar"}</strong>
+                  {members.length > 1 && <small>El club va por el {collectiveProgress}%</small>}
+                </span>
               </div>
             </>
           ) : (
-            <div className="cl-head-rhythm is-empty">
-              <p className="cl-head-book">Todavía no habéis elegido libro.</p>
-              <button type="button" className="cl-button" onClick={() => onOpenPanel("shelf")}>Abrir estantería</button>
-            </div>
+            <p className="cl-club-book is-empty">Todavía no habéis elegido libro.</p>
           )}
+          <footer>
+            <AvatarStack members={members} limit={5} onOpenProfile={onOpenProfile} clubId={club.id} />
+            <button type="button" className="cl-button" onClick={() => onOpenPanel(club.book ? "progress" : "shelf")}>{club.book ? "Actualizar avance" : "Elegir libro"}</button>
+          </footer>
         </div>
       </div>
 
       <nav className="cl-tabs" aria-label="Secciones del club">
         {sections.map((section) => (
-          <button key={section.panel} type="button" onClick={() => onOpenPanel(section.panel)}>
+          <button key={section.panel} type="button" aria-current={view === section.panel ? "page" : undefined} onClick={() => onOpenPanel(section.panel)}>
             <ClubsIcon name={section.icon} /><span>{section.label}</span>{section.value !== "" && <small>{section.value}</small>}
           </button>
         ))}
@@ -887,8 +791,8 @@ function ClubPost({
 
   if (futureLocked && !canModerate) {
     return (
-      <article className="club-post club-post-locked">
-        <span className="club-post-lock"><ClubsIcon name="lock" /></span>
+      <article className="cl-post is-locked">
+        <span className="cl-post-lock"><ClubsIcon name="lock" /></span>
         <div>
           <strong>Mensaje de un capítulo futuro</strong>
           <p>Avanza hasta el capítulo {post.chapter_number} para desbloquearlo.</p>
@@ -898,17 +802,16 @@ function ClubPost({
   }
 
   return (
-    <article className={`club-post${isReply ? " club-post-reply" : ""}${isMine ? " is-mine" : ""}`}>
+    <article className={`cl-post${isReply ? " is-reply" : ""}${isMine ? " is-mine" : ""}`}>
       <ProfileLink profileId={post.user_id} username={displayName(profile)} clubId={clubId} onOpenProfile={onOpenProfile}>
-        <AvatarImage className="club-post-avatar" profile={profile} />
+        <AvatarImage className="cl-avatar" profile={profile} />
       </ProfileLink>
-      <div className="club-post-body">
+      <div className="cl-post-body">
         <header>
           <ProfileLink profileId={post.user_id} username={displayName(profile)} clubId={clubId} onOpenProfile={onOpenProfile}>
             <strong>{displayName(profile)}</strong>
           </ProfileLink>
           <span>{relativeTime(post.created_at)}</span>
-          {post.channel === "chapter" && <em>Cap. {post.chapter_number}</em>}
           {canModerate && (
             <details className="cl-more" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}>
               <summary aria-label={`Moderar el mensaje de ${displayName(profile)}`}>···</summary>
@@ -931,8 +834,8 @@ function ClubPost({
         ) : (
           <>
             {post.content && <p>{post.content}</p>}
-            {post.quote_text && <blockquote>“{post.quote_text}”</blockquote>}
-            {post.image_url && <img className="club-post-image" src={post.image_url} alt="Imagen compartida" />}
+            {post.quote_text && <blockquote>{post.quote_text}</blockquote>}
+            {post.image_url && <img className="cl-post-image" src={post.image_url} alt="Imagen compartida" />}
           </>
         )}
 
@@ -959,7 +862,7 @@ function ClubPost({
             <>
               <button
                 type="button"
-                className="club-reply-button"
+               
                 onClick={() => onReply?.(post)}
                 aria-label={`Responder a ${displayName(profile)}`}
               >
@@ -968,7 +871,7 @@ function ClubPost({
               {replyCount > 0 && (
                 <button
                   type="button"
-                  className="club-thread-toggle"
+                  className="cl-link"
                   onClick={() => onToggleThread?.(post.id)}
                   aria-expanded={threadOpen}
                 >
@@ -979,7 +882,7 @@ function ClubPost({
           )}
         </footer>
         {!isReply && threadOpen && replies.length > 0 && (
-          <div className="club-post-replies" aria-label={`Respuestas a ${displayName(profile)}`}>
+          <div className="cl-post-replies" aria-label={`Respuestas a ${displayName(profile)}`}>
             {replies.map((reply) => (
               <ClubPost
                 key={reply.id}
@@ -1068,12 +971,12 @@ function ClubComposer({
 
   return (
     <form
-      className="club-composer"
+      className={`cl-composer${replyTo ? " is-reply" : ""}`}
       onSubmit={submit}
       aria-label={replyTo ? `Responder a ${displayName(replyTo.profile)}` : "Escribir un mensaje"}
     >
       {replyTo && (
-        <div className="club-reply-context">
+        <div className="cl-composer-reply">
           <span>Respondiendo a <ProfileLink profileId={replyTo.user_id} username={displayName(replyTo.profile)} clubId={clubId} onOpenProfile={onOpenProfile}><strong>{displayName(replyTo.profile)}</strong></ProfileLink></span>
           <button type="button" onClick={onCancelReply} aria-label="Cancelar respuesta">×</button>
         </div>
@@ -1083,9 +986,9 @@ function ClubComposer({
         value={content}
         onChange={(event) => setContent(event.target.value)}
         onKeyDown={sendWithKeyboard}
-        placeholder={replyTo ? "Escribe tu respuesta…" : channel === "chapter" ? "Escribe sobre este capítulo…" : "Comparte una idea con el club…"}
+        placeholder={replyTo ? "Escribe tu respuesta…" : channel === "chapter" ? "Escribe sobre este capítulo…" : "¿Qué te está pareciendo? Cuéntaselo al club…"}
         aria-label={replyTo ? "Escribe tu respuesta" : "Escribe un mensaje"}
-        rows={2}
+        rows={1}
         maxLength={2000}
       />
       {showQuote && (
@@ -1097,10 +1000,10 @@ function ClubComposer({
           maxLength={500}
         />
       )}
-      {imageFile && <span className="club-file-chip">Imagen: {imageFile.name}</span>}
+      {imageFile && <span className="cl-composer-file">Imagen: {imageFile.name}</span>}
       {error && <p className="clubs-form-error">{error}</p>}
       <footer>
-        <label className="club-composer-tool">
+        <label className={imageFile ? "is-active" : ""}>
           <ClubsIcon name="image" />Imagen
           <input
             ref={inputRef}
@@ -1118,7 +1021,7 @@ function ClubComposer({
             onChange={(event) => setContainsSpoilers(event.target.checked)}
           />
         </label>
-        <button type="submit" className="club-send-button" title="Enviar (Ctrl + Enter)" disabled={!canSend}>
+        <button type="submit" className="cl-button" title="Enviar (Ctrl + Enter)" disabled={!canSend}>
           {saving ? "Enviando…" : "Enviar"}
         </button>
       </footer>
@@ -1212,8 +1115,6 @@ function ClubProgressEditor({ club, membership, chapters, onSaved, compact = fal
     <article className={`club-progress-editor club-progress-editor-v2 ${compact ? "is-compact" : ""}`}>
       <div className="club-progress-editor-heading">
         <div>
-          <span className="clubs-kicker">Tu ritmo, sin adelantos</span>
-          <h2>Mi progreso</h2>
         </div>
         <strong>{percentage}%</strong>
       </div>
@@ -1746,15 +1647,18 @@ function ClubMembersPanel({ club, membership, members, achievements = [], onRelo
               )}
 
               {(isAdmin || canRemove) && (
-                <footer>
-                  {isAdmin && <button type="button" onClick={() => award(member)}>Dar marcapáginas</button>}
-                  {isOwner && member.role !== "owner" && (
-                    <button type="button" onClick={() => changeRole(member)}>
-                      {member.role === "moderator" ? "Quitar moderación" : "Hacer moderadora"}
-                    </button>
-                  )}
-                  {canRemove && <button type="button" onClick={() => remove(member)}>Retirar</button>}
-                </footer>
+                <details className="cl-more" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}>
+                  <summary aria-label={`Opciones de ${displayName(member.profile)}`}>···</summary>
+                  <div>
+                    {isAdmin && <button type="button" onClick={() => award(member)}>Dar marcapáginas</button>}
+                    {isOwner && member.role !== "owner" && (
+                      <button type="button" onClick={() => changeRole(member)}>
+                        {member.role === "moderator" ? "Quitar moderación" : "Hacer moderadora"}
+                      </button>
+                    )}
+                    {canRemove && <button type="button" className="is-danger" onClick={() => remove(member)}>Retirar</button>}
+                  </div>
+                </details>
               )}
             </article>
           );
@@ -1766,13 +1670,20 @@ function ClubMembersPanel({ club, membership, members, achievements = [], onRelo
 
 function ClubBookmarks({ achievements, membership }) {
   const mine = achievements.filter((item) => item.user_id === membership?.user_id);
+  if (!mine.length) {
+    return (
+      <div className="cl-feed-empty">
+        <ClubsIcon name="bookmark" />
+        <p>Aún no tienes marcapáginas. Los reparte quien modera el club.</p>
+      </div>
+    );
+  }
   return (
-    <div className="club-simple-panel club-bookmarks-panel">
-      <span className="clubs-kicker">Recuerdos de esta lectura compartida</span>
-      <h2>Marcapáginas del club</h2>
-      <p>Los logros se convertirán en marcapáginas coleccionables. La estructura ya está preparada, pero su colección se diseñará más adelante.</p>
-      {mine.length > 0 ? <div className="club-bookmark-grid">{mine.map((item) => <article key={item.id}><span><ClubsIcon name="bookmark" /></span><h3>{item.label}</h3><p>{item.description}</p></article>)}</div> : <div className="club-bookmark-placeholder"><span><ClubsIcon name="bookmark" /></span><strong>Tu primer marcapáginas aparecerá aquí</strong><small>Se conservará en tu perfil mientras pertenezcas al club.</small></div>}
-    </div>
+    <ul className="cl-bookmarks">
+      {mine.map((item) => (
+        <li key={item.id}><ClubsIcon name="bookmark" /><div><h3>{item.label}</h3>{item.description && <p>{item.description}</p>}</div></li>
+      ))}
+    </ul>
   );
 }
 
@@ -2191,12 +2102,9 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [replyingTo, setReplyingTo] = useState(null);
   const [openThreads, setOpenThreads] = useState(() => new Set());
-  const [mobileChatListOpen, setMobileChatListOpen] = useState(false);
+  const [view, setView] = useState("chat");
   const [conversationPanel, setConversationPanel] = useState(null);
   const [notice, setNotice] = useState("");
-  const messagesRef = useRef(null);
-  const shownConversationRef = useRef(null);
-  const atLatestRef = useRef(true);
   const selectedChapterInfo = chapters.find((item) => item.chapter_number === selectedChapter);
   const visibleChapters = chapters.filter((item) => item.chapter_number <= clubUnlockedChapter + 1);
   const [renderReferenceTime] = useState(() => Date.now());
@@ -2265,7 +2173,9 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
 
   const feed = chatChannel === "general" ? generalPosts : chapterPosts;
   const rootFeed = useMemo(
-    () => feed.filter((post) => !post.parent_post_id),
+    () => feed
+      .filter((post) => !post.parent_post_id)
+      .sort((first, second) => new Date(second.created_at).getTime() - new Date(first.created_at).getTime()),
     [feed],
   );
   const repliesByPostId = useMemo(() => {
@@ -2279,29 +2189,6 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
     });
     return grouped;
   }, [feed]);
-
-  // Abre cada conversación por lo último y solo acompaña los mensajes nuevos si
-  // la persona ya estaba al final o el mensaje es suyo.
-  const conversationKey = chatChannel === "general" ? "general" : `chapter:${selectedChapter}`;
-  const latestRootPost = rootFeed.at(-1);
-  const latestRootPostId = latestRootPost?.id || null;
-  const latestRootPostIsMine = Boolean(latestRootPost) && String(latestRootPost.user_id) === String(profile?.id);
-
-  useEffect(() => {
-    const box = messagesRef.current;
-    if (!box) return;
-    const changedConversation = shownConversationRef.current !== conversationKey;
-    shownConversationRef.current = conversationKey;
-    if (changedConversation || latestRootPostIsMine || atLatestRef.current) {
-      box.scrollTop = box.scrollHeight;
-      atLatestRef.current = true;
-    }
-  }, [conversationKey, latestRootPostId, latestRootPostIsMine]);
-
-  function trackMessagesScroll(event) {
-    const box = event.currentTarget;
-    atLatestRef.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-  }
 
   function toggleThread(postId) {
     setOpenThreads((current) => {
@@ -2322,15 +2209,17 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
 
   function openConversationPanel(panel) {
     setReplyingTo(null);
-    setOpenThreads(new Set());
-    setMobileChatListOpen(false);
-    setConversationPanel(panel);
+    if (panel === "progress" || panel === "about") {
+      setConversationPanel(panel);
+      return;
+    }
+    setConversationPanel(null);
+    setView(panel);
   }
 
   function selectChat(conversation) {
     setReplyingTo(null);
     setOpenThreads(new Set());
-    setMobileChatListOpen(false);
     if (conversation.channel === "general") {
       onTab?.("general");
       return;
@@ -2339,13 +2228,14 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
     onTab?.("chapters");
   }
 
-  const chapterReaders = members.filter((member) => Number(member.current_chapter) === selectedChapter).length;
-  const chatTitle = chatChannel === "general"
-    ? "Chat general"
-    : `Capítulo ${selectedChapter} · ${selectedChapterInfo?.title || "Conversación"}`;
-  const chatSubtitle = chatChannel === "general"
-    ? `${members.length} miembros · conversación abierta`
-    : `${chapterReaders} ${chapterReaders === 1 ? "persona" : "personas"} en este capítulo`;
+  const nextDate = compactDate(meeting?.starts_at || nextPlanSession);
+  const chatTitle = chatChannel === "general" ? "Conversación general" : chapterName(selectedChapterInfo, selectedChapter);
+  const canWrite = chatChannel === "general" || selectedChapter <= accessibleChapter;
+  const composerTarget = {
+    clubId: club.id,
+    channel: chatChannel,
+    chapterNumber: chatChannel === "general" ? null : selectedChapter,
+  };
 
   return (
     <section className="club-inside club-inside-v2 club-inside-conversation">
@@ -2356,8 +2246,8 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
         myProgress={myProgress}
         currentChapter={currentChapter}
         collectiveProgress={collectiveProgress}
-        meeting={meeting}
-        nextPlanSession={nextPlanSession}
+        view={view}
+        nextDate={nextDate}
         libraryCount={library.length}
         achievementCount={achievements.filter((item) => item.user_id === membership?.user_id).length}
         onBack={onBack}
@@ -2370,69 +2260,43 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
 
       {notice && <div className="clubs-notice is-inline">{notice}<button type="button" onClick={() => setNotice("")}>×</button></div>}
 
-      <div className="club-chat-shell">
-          <ClubChatList
-            club={club}
-            chapters={chapters}
-            visibleChapters={visibleChapters}
-            posts={posts}
-            members={members}
-            selectedChannel={chatChannel}
-            selectedChapter={selectedChapter}
-            generalUnreadCount={generalUnreadCount}
-            currentChapter={currentChapter}
-            unlockedChapter={clubUnlockedChapter}
-            isAdmin={isAdmin}
-            mobileOpen={mobileChatListOpen}
-            onOpenProfile={onOpenProfile}
-            onCloseMobile={() => setMobileChatListOpen(false)}
-            onSelect={selectChat}
-          />
-          <main className="club-chat-window">
-            <header className="club-chat-header">
-              <button
-                type="button"
-                className="club-chat-list-toggle"
-                onClick={() => setMobileChatListOpen(true)}
-                aria-label="Abrir conversaciones"
-              >
-                <ClubsIcon name="menu" />
-                <span>Chats</span>
-              </button>
-              <ChatAvatar club={club} chapterNumber={chatChannel === "chapter" ? selectedChapter : null} />
-              <div className="club-chat-header-copy">
-                <span className="clubs-kicker">{chatChannel === "general" ? club.name : "Lectura por capítulos"}</span>
-                <h2>{chatTitle}</h2>
-                <p>{chatSubtitle}</p>
-              </div>
-            </header>
-
+      {view === "chat" && (
+        <div className="cl-talk">
+          <main>
+            <ClubChatList
+              chapters={chapters}
+              visibleChapters={visibleChapters}
+              posts={posts}
+              selectedChannel={chatChannel}
+              selectedChapter={selectedChapter}
+              generalUnreadCount={generalUnreadCount}
+              currentChapter={currentChapter}
+              unlockedChapter={clubUnlockedChapter}
+              isAdmin={isAdmin}
+              onSelect={selectChat}
+            />
             {chatChannel === "chapter" && (
-              <article className="club-spoiler-mode club-chat-spoiler-mode">
-                <span><ClubsIcon name="eyeOff" /></span>
-                <div>
-                  <strong>Sin spoilers</strong>
-                  <p>Ves los mensajes hasta el capítulo {accessibleChapter}. El club ha abierto hasta el {clubUnlockedChapter}.</p>
-                </div>
-                <button type="button" onClick={() => openConversationPanel("progress")}>Pág. {membership?.current_page || 0} · cap. {currentChapter}</button>
-              </article>
+              <header className="cl-talk-title">
+                <h2>{chatTitle}</h2>
+                <p><ClubsIcon name="eyeOff" />Sin spoilers: se abre al llegar a este capítulo.</p>
+              </header>
             )}
-
-            <div className="club-chat-messages" ref={messagesRef} onScroll={trackMessagesScroll} role="log" aria-live="polite" aria-label={chatTitle}>
+            {canWrite ? (
+              <ClubComposer key={`${chatChannel}:${selectedChapter}`} {...composerTarget} onOpenProfile={onOpenProfile} onPublished={onReload} />
+            ) : (
+              <p className="cl-locked"><ClubsIcon name="lock" />Este capítulo todavía no está disponible para ti.</p>
+            )}
+            <div className="cl-feed" role="log" aria-live="polite" aria-label={chatTitle}>
               {rootFeed.length === 0 && (
-                <div className="club-chat-empty">
-                  <span aria-hidden="true"><ClubsIcon name="chat" /></span>
-                  <h3>Aún no hay mensajes</h3>
-                  <p>Abre la conversación y deja la primera idea de la mesa.</p>
+                <div className="cl-feed-empty">
+                  <ClubsIcon name="chat" />
+                  <p>{chatChannel === "general" ? "Aún no hay mensajes. ¿Rompes el hielo?" : "Nadie ha comentado este capítulo todavía."}</p>
                 </div>
               )}
-              {rootFeed.map((post, index) => {
-                const previousPost = rootFeed[index - 1];
+              {rootFeed.map((post) => {
                 const replies = repliesByPostId.get(String(post.id)) || [];
-                const showDay = !previousPost || chatDateKey(previousPost.created_at) !== chatDateKey(post.created_at);
                 return (
-                  <div className="club-chat-message-group" key={post.id}>
-                    {showDay && <div className="club-chat-day-separator"><span>{chatDayLabel(post.created_at)}</span></div>}
+                  <div className="cl-feed-item" key={post.id}>
                     <ClubPost
                       post={post}
                       clubId={club.id}
@@ -2452,26 +2316,24 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
                       threadOpen={openThreads.has(String(post.id))}
                       onToggleThread={toggleThread}
                     />
+                    {canWrite && replyingTo?.id === post.id && (
+                      <ClubComposer
+                        {...composerTarget}
+                        onOpenProfile={onOpenProfile}
+                        parentPostId={post.id}
+                        replyTo={post}
+                        onCancelReply={() => setReplyingTo(null)}
+                        onPublished={publishClubPost}
+                      />
+                    )}
                   </div>
                 );
               })}
             </div>
-            {chatChannel === "general" || selectedChapter <= accessibleChapter ? (
-              <ClubComposer
-                clubId={club.id}
-                onOpenProfile={onOpenProfile}
-                channel={chatChannel === "general" ? "general" : "chapter"}
-                chapterNumber={chatChannel === "general" ? null : selectedChapter}
-                parentPostId={replyingTo?.id || null}
-                replyTo={replyingTo}
-                onCancelReply={() => setReplyingTo(null)}
-                onPublished={publishClubPost}
-              />
-            ) : (
-              <div className="club-composer-locked"><ClubsIcon name="lock" />Este capítulo todavía no está disponible para ti.</div>
-            )}
           </main>
+          <ClubPulse club={club} members={members} nextDate={nextDate} meeting={meeting} onOpenProfile={onOpenProfile} onOpenPanel={openConversationPanel} />
         </div>
+      )}
 
       {conversationPanel === "about" && (
         <ClubChatPanel
@@ -2507,19 +2369,14 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
               <span aria-hidden="true"><ClubsIcon name="book" /></span>
               <h3>Primero elegid una lectura</h3>
               <p>Cuando haya un libro en la mesa podrás guardar aquí tu página y capítulo.</p>
-              <button type="button" className="clubs-primary-button" onClick={() => setConversationPanel("shelf")}>Abrir estantería</button>
+              <button type="button" className="clubs-primary-button" onClick={() => openConversationPanel("shelf")}>Abrir estantería</button>
             </div>
           )}
         </ClubChatPanel>
       )}
 
-      {conversationPanel === "shelf" && (
-        <ClubChatPanel
-          kicker="Memoria de la mesa"
-          title="Estantería del club"
-          onClose={() => setConversationPanel(null)}
-          className="is-wide"
-        >
+      {view === "shelf" && (
+        <section className="cl-section" aria-label="Estantería del club">
           <ClubShelf
             club={club}
             onOpenProfile={onOpenProfile}
@@ -2529,27 +2386,17 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
             onReload={onReload}
             onSelectBook={onSelectBook}
           />
-        </ClubChatPanel>
+        </section>
       )}
 
-      {conversationPanel === "calendar" && (
-        <ClubChatPanel
-          kicker="Fechas compartidas"
-          title="Calendario del club"
-          onClose={() => setConversationPanel(null)}
-          className="is-wide"
-        >
+      {view === "calendar" && (
+        <section className="cl-section" aria-label="Calendario del club">
           <ClubCalendar club={club} meetings={meetings} isAdmin={isAdmin} onReload={onReload} />
-        </ClubChatPanel>
+        </section>
       )}
 
-      {conversationPanel === "members" && (
-        <ClubChatPanel
-          kicker="La mesa lectora"
-          title="Miembros del club"
-          onClose={() => setConversationPanel(null)}
-          className="is-wide"
-        >
+      {view === "members" && (
+        <section className="cl-section" aria-label="Miembros del club">
           <ClubMembersPanel
             club={club}
             membership={membership}
@@ -2558,17 +2405,13 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
             onReload={onReload}
             onOpenProfile={onOpenProfile}
           />
-        </ClubChatPanel>
+        </section>
       )}
 
-      {conversationPanel === "achievements" && (
-        <ClubChatPanel
-          kicker="Recuerdos de lectura"
-          title="Marcapáginas del club"
-          onClose={() => setConversationPanel(null)}
-        >
+      {view === "achievements" && (
+        <section className="cl-section" aria-label="Marcapáginas del club">
           <ClubBookmarks achievements={achievements} membership={membership} />
-        </ClubChatPanel>
+        </section>
       )}
 
 
