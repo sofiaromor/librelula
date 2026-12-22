@@ -1,5 +1,15 @@
 import { supabase } from "./supabase.js";
 import { buildReadingStreak } from "./readingStreak.js";
+import {
+  fetchRustProfileOverview,
+  saveRustFavoriteAuthors,
+  saveRustFavoriteBooks,
+  saveRustFeaturedBooks,
+  saveRustFeaturedCollection,
+  saveRustProfileAvatar,
+  saveRustProfileBio,
+  saveRustVisualSettings,
+} from "./rustProfileApi.js";
 
 const EMPTY_PROFILE_DATA = {
   authenticated: false,
@@ -147,6 +157,10 @@ async function getCurrentProfile() {
 
   if (profileError) throw profileError;
 
+  return normalizeOwnProfile(profile, user);
+}
+
+function normalizeOwnProfile(profile, user) {
   return {
     ...profile,
     auth_id: user.id,
@@ -182,24 +196,25 @@ async function getProfileById(profileId) {
 
   if (error) throw apiError("No se pudo abrir este perfil lector.", 404);
 
+  return { viewer, profile: normalizeReaderProfile(data) };
+}
+
+function normalizeReaderProfile(data) {
   return {
-    viewer,
-    profile: {
-      ...data,
-      auth_id: data.id,
-      email: "",
-      legacy_id: data?.legacy_id || null,
-      username: data?.username || "Lectora de Librélula",
-      display_name: data?.display_name || data?.username || "Lectora de Librélula",
-      avatar: data?.avatar || "images/avatar/avatar1.png",
-      bio: data?.bio || "",
-      cover_image: data?.cover_image || "",
-      profile_visual_settings: normalizeProfileVisualSettings(data?.profile_visual_settings),
-      featured_collection: data?.featured_collection || "favorites",
-      featured_collection_id: data?.featured_collection_id || "",
-      featured_collection_title: data?.featured_collection_title || "",
-      initial: profileInitial(data?.display_name || data?.username || "L"),
-    },
+    ...data,
+    auth_id: data.id,
+    email: "",
+    legacy_id: data?.legacy_id || null,
+    username: data?.username || "Lectora de Librélula",
+    display_name: data?.display_name || data?.username || "Lectora de Librélula",
+    avatar: data?.avatar || "images/avatar/avatar1.png",
+    bio: data?.bio || "",
+    cover_image: data?.cover_image || "",
+    profile_visual_settings: normalizeProfileVisualSettings(data?.profile_visual_settings),
+    featured_collection: data?.featured_collection || "favorites",
+    featured_collection_id: data?.featured_collection_id || "",
+    featured_collection_title: data?.featured_collection_title || "",
+    initial: profileInitial(data?.display_name || data?.username || "L"),
   };
 }
 
@@ -222,11 +237,16 @@ async function getClubAchievements(profileId) {
       .select("id, name, icon_url")
       .in("id", clubIds);
 
-    const clubMap = new Map((clubs || []).map((club) => [String(club.id), club]));
-    return rows.map((row) => ({ ...row, club: clubMap.get(String(row.club_id)) || null }));
+    return attachClubs(rows, clubs);
   } catch {
     return [];
   }
+}
+
+function attachClubs(rows, clubs) {
+  if (!rows.some((row) => row.club_id)) return rows;
+  const clubMap = new Map((clubs || []).map((club) => [String(club.id), club]));
+  return rows.map((row) => ({ ...row, club: clubMap.get(String(row.club_id)) || null }));
 }
 
 async function getUserBooks(legacyUserId) {
@@ -326,7 +346,10 @@ async function getProfileCollections(profileId) {
   }
 
   const books = await getBooksByIds(bookRows.map((row) => row.book_id));
-  const booksById = buildBookMap(books);
+  return attachCollectionBooks(rows, bookRows, buildBookMap(books));
+}
+
+function attachCollectionBooks(rows, bookRows, booksById) {
   const booksByCollection = new Map();
   for (const row of bookRows) {
     const book = booksById.get(String(row.book_id));
@@ -349,7 +372,11 @@ async function getFavoriteAuthors(legacyUserId) {
     .order("sort_order", { ascending: true });
 
   if (error) return [];
-  return (data || []).map((row) => asText(row.author_name)).filter(Boolean).slice(0, 10);
+  return favoriteAuthorNames(data);
+}
+
+function favoriteAuthorNames(rows) {
+  return (rows || []).map((row) => asText(row.author_name)).filter(Boolean).slice(0, 10);
 }
 
 async function getSocialCounts(profileId) {
@@ -394,7 +421,10 @@ async function getReaderCircle(profileId) {
     : { data: [] };
 
   const books = await getBooksByIds((readingRows || []).map((row) => row.book_id));
-  const booksById = buildBookMap(books);
+  return buildReaderCircle(follows, profiles, readingRows, buildBookMap(books));
+}
+
+function buildReaderCircle(follows, profiles, readingRows, booksById) {
   const readingByLegacyId = new Map();
 
   for (const row of readingRows || []) {
@@ -536,65 +566,29 @@ function findFeaturedCollection(profile, profileCollections = []) {
   return profileCollections.find((collection) => String(collection.id) === collectionId) || null;
 }
 
-async function buildProfileOverview(viewer, profile) {
-  const isOwner = viewer.id === profile.id;
+function assembleWithoutLibrary(profile, isOwner, { social, readerCircle, clubAchievements, profileCollections }) {
+  const featuredCollection = findFeaturedCollection(profile, profileCollections);
 
-  // Todo lo independiente arranca en la misma tanda. Antes Perfil esperaba a que
-  // social/círculo/logros terminasen para empezar a consultar la biblioteca.
-  const socialPromise = getSocialCounts(profile.id);
-  const readerCirclePromise = getReaderCircle(profile.id);
-  const clubAchievementsPromise = getClubAchievements(profile.id);
-  const profileCollectionsPromise = getProfileCollections(profile.id);
+  return {
+    ...EMPTY_PROFILE_DATA,
+    authenticated: true,
+    profile,
+    social,
+    readerCircle,
+    clubAchievements,
+    profileCollections,
+    featuredCollection: featuredCollection?.id || "",
+    featuredCollectionId: featuredCollection?.id || "",
+    featuredCollectionTitle: featuredCollection?.title || "",
+    featuredBooks: featuredCollection?.books || [],
+    isOwner,
+  };
+}
 
-  if (!profile.legacy_id) {
-    const [social, readerCircle, clubAchievements, profileCollections] = await Promise.all([
-      socialPromise,
-      readerCirclePromise,
-      clubAchievementsPromise,
-      profileCollectionsPromise,
-    ]);
-
-    const featuredCollection = findFeaturedCollection(profile, profileCollections);
-
-    return {
-      ...EMPTY_PROFILE_DATA,
-      authenticated: true,
-      profile,
-      social,
-      readerCircle,
-      clubAchievements,
-      profileCollections,
-      featuredCollection: featuredCollection?.id || "",
-      featuredCollectionId: featuredCollection?.id || "",
-      featuredCollectionTitle: featuredCollection?.title || "",
-      featuredBooks: featuredCollection?.books || [],
-      isOwner,
-    };
-  }
-
-  const legacyUserId = profile.legacy_id;
-  const userBooksPromise = getUserBooks(legacyUserId);
-  const progressLogsPromise = getReadingProgressLogs(legacyUserId);
-  const favoriteRowsPromise = getFavoriteBookRows(legacyUserId);
-  const favoriteAuthorsPromise = getFavoriteAuthors(legacyUserId);
-
-  const [social, readerCircle, clubAchievements, userBooks, progressLogs, favoriteRows, favoriteAuthors, profileCollections] = await Promise.all([
-    socialPromise,
-    readerCirclePromise,
-    clubAchievementsPromise,
-    userBooksPromise,
-    progressLogsPromise,
-    favoriteRowsPromise,
-    favoriteAuthorsPromise,
-    profileCollectionsPromise,
-  ]);
-
-  // Una sola consulta de books abastece estantería y favoritos.
-  const books = await getBooksByIds([
-    ...userBooks.map((row) => row.book_id),
-    ...favoriteRows.map((row) => row.book_id),
-  ]);
-  const booksById = buildBookMap(books);
+function assembleOverview(profile, isOwner, {
+  social, readerCircle, clubAchievements, profileCollections,
+  userBooks, progressLogs, favoriteRows, favoriteAuthors, booksById,
+}) {
   const shelfBooks = mapShelfBooks(userBooks, booksById);
   const favoriteBooks = pickFavoriteBooks(favoriteRows, booksById);
   const activity = buildReadingStreak({
@@ -630,11 +624,110 @@ async function buildProfileOverview(viewer, profile) {
   };
 }
 
+async function buildProfileOverview(viewer, profile) {
+  const isOwner = viewer.id === profile.id;
+
+  // Todo lo independiente arranca en la misma tanda. Antes Perfil esperaba a que
+  // social/círculo/logros terminasen para empezar a consultar la biblioteca.
+  const socialPromise = getSocialCounts(profile.id);
+  const readerCirclePromise = getReaderCircle(profile.id);
+  const clubAchievementsPromise = getClubAchievements(profile.id);
+  const profileCollectionsPromise = getProfileCollections(profile.id);
+
+  if (!profile.legacy_id) {
+    const [social, readerCircle, clubAchievements, profileCollections] = await Promise.all([
+      socialPromise,
+      readerCirclePromise,
+      clubAchievementsPromise,
+      profileCollectionsPromise,
+    ]);
+
+    return assembleWithoutLibrary(profile, isOwner, { social, readerCircle, clubAchievements, profileCollections });
+  }
+
+  const legacyUserId = profile.legacy_id;
+  const userBooksPromise = getUserBooks(legacyUserId);
+  const progressLogsPromise = getReadingProgressLogs(legacyUserId);
+  const favoriteRowsPromise = getFavoriteBookRows(legacyUserId);
+  const favoriteAuthorsPromise = getFavoriteAuthors(legacyUserId);
+
+  const [social, readerCircle, clubAchievements, userBooks, progressLogs, favoriteRows, favoriteAuthors, profileCollections] = await Promise.all([
+    socialPromise,
+    readerCirclePromise,
+    clubAchievementsPromise,
+    userBooksPromise,
+    progressLogsPromise,
+    favoriteRowsPromise,
+    favoriteAuthorsPromise,
+    profileCollectionsPromise,
+  ]);
+
+  // Una sola consulta de books abastece estantería y favoritos.
+  const books = await getBooksByIds([
+    ...userBooks.map((row) => row.book_id),
+    ...favoriteRows.map((row) => row.book_id),
+  ]);
+  return assembleOverview(profile, isOwner, {
+    social,
+    readerCircle,
+    clubAchievements,
+    profileCollections,
+    userBooks,
+    progressLogs,
+    favoriteRows,
+    favoriteAuthors,
+    booksById: buildBookMap(books),
+  });
+}
+
+// Vía Rust: una sola petición; la sesión local decide la clave de la caché.
+async function getRustProfileOverview(profileId) {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  const user = session?.user || null;
+  if (error || !user) return EMPTY_PROFILE_DATA;
+
+  const cleanId = asText(profileId);
+  const otherId = cleanId === user.id ? "" : cleanId;
+  // Un identificador mal formado no llega a formar parte de la ruta.
+  if (otherId && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(otherId)) {
+    throw apiError("No se pudo abrir este perfil lector.", 404);
+  }
+
+  return cachedOverview(otherId || user.id, async () => fromRustRows(await fetchRustProfileOverview(otherId), user));
+}
+
+function fromRustRows(data, user) {
+  const isOwner = data.viewer_id === data.profile.id;
+  const profile = isOwner ? normalizeOwnProfile(data.profile, user) : normalizeReaderProfile(data.profile);
+  const booksById = buildBookMap(data.books);
+  const { achievements, collections, circle } = data;
+  const parts = {
+    social: data.social,
+    readerCircle: buildReaderCircle(circle.follows, circle.profiles, circle.readingRows, booksById),
+    clubAchievements: attachClubs(achievements.rows, achievements.clubs),
+    profileCollections: attachCollectionBooks(collections.rows, collections.bookRows, booksById),
+  };
+  if (!profile.legacy_id) return assembleWithoutLibrary(profile, isOwner, parts);
+
+  return assembleOverview(profile, isOwner, {
+    ...parts,
+    userBooks: data.userBooks,
+    progressLogs: data.progressLogs,
+    favoriteRows: data.favoriteRows,
+    favoriteAuthors: favoriteAuthorNames(data.authorRows),
+    booksById,
+  });
+}
+
 export async function getProfileOverview(profileId = null) {
+  if (import.meta.env.VITE_RUST_PROFILE === "true") return getRustProfileOverview(profileId);
   const { viewer, profile } = await getProfileById(profileId);
   if (!viewer || !profile) return EMPTY_PROFILE_DATA;
 
-  const cacheKey = String(profile.id);
+  return cachedOverview(String(profile.id), () => buildProfileOverview(viewer, profile));
+}
+
+function cachedOverview(cacheKey, build) {
   const cached = profileOverviewCache.get(cacheKey);
   if (cached && Date.now() - cached.savedAt < PROFILE_CACHE_TTL) {
     return cached.data;
@@ -643,7 +736,7 @@ export async function getProfileOverview(profileId = null) {
   const inflight = profileOverviewInflight.get(cacheKey);
   if (inflight) return inflight;
 
-  const request = buildProfileOverview(viewer, profile)
+  const request = build()
     .then((data) => {
       profileOverviewCache.set(cacheKey, { savedAt: Date.now(), data });
       return data;
@@ -777,6 +870,11 @@ export async function updateProfileAvatar(avatar) {
     "images/avatar/avatar6.png",
   ]);
   if (!allowed.has(value)) throw apiError("Ese icono no está disponible.", 400);
+  if (import.meta.env.VITE_RUST_PROFILE === "true") {
+    const saved = await saveRustProfileAvatar(value);
+    invalidateProfileOverview(saved.profileId);
+    return saved.value;
+  }
 
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw apiError("Inicia sesión para cambiar tu icono.", 401);
@@ -792,6 +890,11 @@ export async function updateProfileAvatar(avatar) {
 }
 
 export async function updateProfileBio(bio) {
+  if (import.meta.env.VITE_RUST_PROFILE === "true") {
+    const saved = await saveRustProfileBio(asText(bio));
+    invalidateProfileOverview(saved.profileId);
+    return saved.value;
+  }
   const value = asText(bio).slice(0, 240);
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw apiError("Inicia sesión para editar tu descripción.", 401);
@@ -802,6 +905,11 @@ export async function updateProfileBio(bio) {
 }
 
 export async function updateProfileVisualSettings(settings) {
+  if (import.meta.env.VITE_RUST_PROFILE === "true") {
+    const saved = await saveRustVisualSettings(normalizeProfileVisualSettings(settings));
+    invalidateProfileOverview(saved.profileId);
+    return saved.value;
+  }
   const value = normalizeProfileVisualSettings(settings);
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw apiError("Inicia sesión para guardar estos ajustes.", 401);
@@ -817,6 +925,11 @@ export async function updateProfileVisualSettings(settings) {
 }
 
 export async function updateFeaturedCollection(collectionId) {
+  if (import.meta.env.VITE_RUST_PROFILE === "true") {
+    const saved = await saveRustFeaturedCollection(asText(collectionId));
+    invalidateProfileOverview(saved.profileId);
+    return saved.value;
+  }
   const { data: { user }, error: userError } = await supabase.auth.getUser();
 
   if (userError || !user) throw apiError("Inicia sesión para elegir tu colección.", 401);
@@ -851,6 +964,11 @@ export async function updateFeaturedCollection(collectionId) {
 }
 
 export async function updateFavoriteBooks(bookIds) {
+  if (import.meta.env.VITE_RUST_PROFILE === "true") {
+    const saved = await saveRustFavoriteBooks([...new Set((Array.isArray(bookIds) ? bookIds : []).map(asText).filter(Boolean))].slice(0, 9));
+    invalidateProfileOverview(saved.profileId);
+    return;
+  }
   const profile = await getCurrentProfile();
   if (!profile?.legacy_id) throw apiError("No se pudo abrir tu biblioteca.", 400);
   const ids = [...new Set((Array.isArray(bookIds) ? bookIds : []).map(asText).filter(Boolean))].slice(0, 9);
@@ -864,6 +982,11 @@ export async function updateFavoriteBooks(bookIds) {
 }
 
 export async function updateFavoriteAuthors(authorNames) {
+  if (import.meta.env.VITE_RUST_PROFILE === "true") {
+    const saved = await saveRustFavoriteAuthors([...new Set((Array.isArray(authorNames) ? authorNames : []).map(asText).filter(Boolean))].slice(0, 10));
+    invalidateProfileOverview(saved.profileId);
+    return;
+  }
   const profile = await getCurrentProfile();
   if (!profile?.legacy_id) throw apiError("No se pudo abrir tu perfil.", 400);
   const names = [...new Set((Array.isArray(authorNames) ? authorNames : []).map(asText).filter(Boolean))].slice(0, 10);
@@ -877,6 +1000,11 @@ export async function updateFavoriteAuthors(authorNames) {
 }
 
 export async function updateFeaturedBooks(bookIds) {
+  if (import.meta.env.VITE_RUST_PROFILE === "true") {
+    const saved = await saveRustFeaturedBooks([...new Set((Array.isArray(bookIds) ? bookIds : []).map(asText).filter(Boolean))].slice(0, 6));
+    invalidateProfileOverview(saved.profileId);
+    return saved.value;
+  }
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw apiError("Inicia sesión para personalizar tu expositor.", 401);
 
