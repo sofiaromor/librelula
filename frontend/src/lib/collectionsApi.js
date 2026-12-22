@@ -1,4 +1,9 @@
 import { supabase } from "./supabase.js";
+import {
+  createRustReaderCollection,
+  fetchRustPublicCollections,
+  toggleRustCollectionLike,
+} from "./rustCollectionsApi.js";
 
 function apiError(message, status = 500) {
   const error = new Error(message);
@@ -54,6 +59,7 @@ async function addCollectionDetails(collections, userId = null) {
 }
 
 export async function getPublicCollections({ creatorId = null, limit = 12 } = {}) {
+  if (import.meta.env.VITE_RUST_COLLECTIONS === "true") return fetchRustPublicCollections({ creatorId, limit });
   let query = supabase
     .from("reader_collections")
     .select("id, creator_id, title, description, is_curated, created_at, updated_at")
@@ -70,6 +76,7 @@ export async function getPublicCollections({ creatorId = null, limit = 12 } = {}
 }
 
 export async function toggleCollectionLike(collectionId, liked) {
+  if (import.meta.env.VITE_RUST_COLLECTIONS === "true") return toggleRustCollectionLike(collectionId, liked);
   const user = await currentUser();
   const id = cleanText(collectionId);
   if (!id) throw apiError("Falta la colección.", 400);
@@ -81,6 +88,7 @@ export async function toggleCollectionLike(collectionId, liked) {
 }
 
 export async function createReaderCollection({ title, description, bookIds = [] }) {
+  if (import.meta.env.VITE_RUST_COLLECTIONS === "true") return createRustReaderCollection({ title, description, bookIds });
   const user = await currentUser();
   const cleanTitle = cleanText(title);
   const cleanDescription = cleanText(description);
