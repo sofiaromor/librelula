@@ -38,6 +38,7 @@ class PackagingTests(unittest.TestCase):
                 "rust/src/notebook.rs": "// test notebook\n",
                 "rust/src/explore.rs": "// test explore\n",
                 "rust/src/editor.rs": "// test editor\n",
+                "rust/src/reader.rs": "// test reader\n",
                 "rust/src/ui.rs": "// test ui\n",
                 "rust/static/app.css": "/* test */\n",
                 "images/icon.png": "test image bytes",
@@ -96,6 +97,7 @@ class PackagingTests(unittest.TestCase):
                 "/api/notebook/:path*": "/api/catalog",
                 "/api/explore/:path*": "/api/catalog",
                 "/api/editor/:path*": "/api/catalog",
+                "/api/me/reader/:path*": "/api/catalog",
                 "/health": "/api/catalog",
                 "/librelula/images/covers/:path*": "/images/covers/:path*",
             })

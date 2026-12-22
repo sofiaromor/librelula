@@ -22,6 +22,7 @@ mod library_writes;
 mod notebook;
 mod original_catalog;
 mod profile;
+mod reader;
 mod review_read;
 mod reviews;
 mod session;
@@ -238,6 +239,7 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
         .merge(collections::routes())
         .merge(notebook::routes())
         .merge(editor::routes())
+        .merge(reader::routes())
         .merge(explore::routes())
         .route(
             "/health",
