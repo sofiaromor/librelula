@@ -1,0 +1,15 @@
+/* Ambiente de biblioteca: materiales compartidos, tomados de la ilustración de
+   Inicio (images/fondo.webp). Cada sección los usa con sus propias clases. */
+
+:root {
+  --lib-walnut: #2e1c12;
+  --lib-wood: #7d5032;
+  --lib-brass: #f0c58e;
+  --lib-wall: #f5ebdc;
+  --lib-rule: rgba(122, 82, 52, .17);
+  /* Canto de una balda, visto de frente. */
+  --lib-plank: linear-gradient(180deg, #c8935f, #9b683f 30%, #75492c 88%, #5a361f);
+  /* Fondo de un hueco de la estantería, con luz de lámpara desde arriba. */
+  --lib-niche: radial-gradient(120% 62% at 50% 0, rgba(255, 211, 143, .62), transparent 72%), linear-gradient(90deg, rgba(38, 21, 12, .5), transparent 14% 86%, rgba(38, 21, 12, .5)), linear-gradient(180deg, #8c5b3a, #5b3822);
+  --lib-room: linear-gradient(90deg, rgba(46, 28, 18, .86), rgba(46, 28, 18, .66) 40%, rgba(46, 28, 18, .04) 76%), url("/images/fondo.webp");
+}
