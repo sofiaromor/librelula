@@ -31,7 +31,7 @@ const MAX_COUNT: f64 = 100_000.0;
 type Reply = Result<Response, ApiError>;
 
 /// `raise exception` de las funciones SQL de clubes y su código HTTP.
-const MESSAGES: [(&str, StatusCode); 10] = [
+const MESSAGES: &[(&str, StatusCode)] = &[
     ("Debes iniciar sesión.", StatusCode::UNAUTHORIZED),
     (
         "Debes iniciar sesión para unirte a un club.",
@@ -57,12 +57,60 @@ const MESSAGES: [(&str, StatusCode); 10] = [
         "No tienes permisos para moderar este mensaje.",
         StatusCode::FORBIDDEN,
     ),
+    (
+        "Solo la creadora puede gestionar moderadoras.",
+        StatusCode::FORBIDDEN,
+    ),
+    (
+        "La creadora conserva siempre su rol.",
+        StatusCode::BAD_REQUEST,
+    ),
+    ("La persona no pertenece al club.", StatusCode::NOT_FOUND),
+    (
+        "No tienes permisos para retirar miembros.",
+        StatusCode::FORBIDDEN,
+    ),
+    (
+        "La creadora no puede ser expulsada del club.",
+        StatusCode::BAD_REQUEST,
+    ),
+    (
+        "Solo la creadora puede retirar a otra moderadora.",
+        StatusCode::FORBIDDEN,
+    ),
+    (
+        "Solo la creadora puede eliminar el club.",
+        StatusCode::FORBIDDEN,
+    ),
+    (
+        "No tienes permisos para editar este club.",
+        StatusCode::FORBIDDEN,
+    ),
+    (
+        "No tienes permisos para editar los capítulos.",
+        StatusCode::FORBIDDEN,
+    ),
+    (
+        "No tienes permisos para gestionar el plan de lectura.",
+        StatusCode::FORBIDDEN,
+    ),
+    (
+        "No tienes permisos para conceder marcapáginas.",
+        StatusCode::FORBIDDEN,
+    ),
+    ("El marcapáginas no existe.", StatusCode::NOT_FOUND),
+    (
+        "No tienes permisos para retirar este marcapáginas.",
+        StatusCode::FORBIDDEN,
+    ),
 ];
 
-fn failure(body: &Value) -> Failure {
+pub(crate) fn failure(body: &Value) -> Failure {
     let field = |key| body.get(key).and_then(Value::as_str).unwrap_or_default();
     match field("code") {
         "42501" => Failure::Forbidden("No tienes permiso para hacer esto en el club."),
+        "22007" | "22008" => Failure::Invalid("La fecha no es válida."),
+        "23514" => Failure::Invalid("Hay un dato que el club no admite."),
         "P0001" => MESSAGES
             .iter()
             .find(|(message, _)| *message == field("message"))
@@ -78,7 +126,7 @@ fn failure(body: &Value) -> Failure {
 
 /// Petición en nombre de la sesión. `Ok(Err(..))` conserva el error de
 /// PostgREST para quien necesite distinguirlo. Un 204 sin cuerpo es `null`.
-async fn send(
+pub(crate) async fn send(
     catalog: &CatalogClient,
     token: &str,
     method: Method,
@@ -119,7 +167,7 @@ async fn send(
         .map_err(|_| Failure::Upstream)
 }
 
-async fn rpc(
+pub(crate) async fn rpc(
     catalog: &CatalogClient,
     token: &str,
     name: &str,
@@ -131,14 +179,14 @@ async fn rpc(
         .map_err(|error| failure(&error))
 }
 
-fn parse_id(id: &str, message: &'static str) -> Result<i64, Failure> {
+pub(crate) fn parse_id(id: &str, message: &'static str) -> Result<i64, Failure> {
     id.parse::<i64>()
         .ok()
         .filter(|id| *id > 0)
         .ok_or(Failure::Invalid(message))
 }
 
-fn club(id: &str) -> Result<i64, Failure> {
+pub(crate) fn club(id: &str) -> Result<i64, Failure> {
     parse_id(id, "El club no es válido.")
 }
 
@@ -147,7 +195,7 @@ fn post(id: &str) -> Result<i64, Failure> {
 }
 
 /// `Math.max(min, Number.parseInt(value, 10) || min)` con un tope.
-fn count(value: Option<&Value>, min: f64, max: f64) -> i64 {
+pub(crate) fn count(value: Option<&Value>, min: f64, max: f64) -> i64 {
     let n = js_number(value);
     if n.is_nan() {
         return min as i64;
@@ -155,7 +203,7 @@ fn count(value: Option<&Value>, min: f64, max: f64) -> i64 {
     n.trunc().clamp(min, max) as i64
 }
 
-fn text<'a>(body: &'a Value, key: &str) -> &'a str {
+pub(crate) fn text<'a>(body: &'a Value, key: &str) -> &'a str {
     body.get(key)
         .and_then(Value::as_str)
         .unwrap_or_default()
@@ -163,7 +211,7 @@ fn text<'a>(body: &'a Value, key: &str) -> &'a str {
 }
 
 /// Longitud como `maxLength` del navegador (unidades UTF-16).
-fn too_long(value: &str, max: usize) -> bool {
+pub(crate) fn too_long(value: &str, max: usize) -> bool {
     value.encode_utf16().count() > max
 }
 
@@ -187,7 +235,7 @@ fn own_image(path: &str, user_id: &str, club_id: i64) -> bool {
         })
 }
 
-async fn user_id(catalog: &CatalogClient, token: &str) -> Result<String, Failure> {
+pub(crate) async fn user_id(catalog: &CatalogClient, token: &str) -> Result<String, Failure> {
     current_profile(catalog, token)
         .await?
         .as_ref()

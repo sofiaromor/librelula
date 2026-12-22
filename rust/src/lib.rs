@@ -8,6 +8,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+mod club_admin;
 mod club_detail;
 mod club_writes;
 mod clubs;
@@ -158,7 +159,39 @@ pub fn api_routes(catalog: Option<CatalogClient>) -> Router {
         .route("/api/clubs/public", get(clubs::public_clubs))
         .route("/api/me/clubs", get(clubs_hub::clubs_hub))
         .route("/api/me/clubs/join", post(club_writes::join_by_code))
-        .route("/api/me/clubs/{club_id}", get(club_detail::club_detail))
+        .route(
+            "/api/me/clubs/{club_id}",
+            get(club_detail::club_detail).delete(club_admin::delete_club),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/settings",
+            put(club_admin::save_settings),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/chapters",
+            put(club_admin::save_chapters),
+        )
+        .route("/api/me/clubs/{club_id}/plan", put(club_admin::save_plan))
+        .route(
+            "/api/me/clubs/{club_id}/meetings",
+            post(club_admin::create_meeting),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/bookmarks",
+            post(club_admin::award_bookmark),
+        )
+        .route(
+            "/api/me/clubs/{club_id}/members/{user_id}",
+            put(club_admin::set_role).delete(club_admin::remove_member),
+        )
+        .route(
+            "/api/me/club-meetings/{meeting_id}",
+            put(club_admin::update_meeting).delete(club_admin::delete_meeting),
+        )
+        .route(
+            "/api/me/club-bookmarks/{bookmark_id}",
+            delete(club_admin::revoke_bookmark),
+        )
         .route(
             "/api/me/clubs/{club_id}/membership",
             put(club_writes::join).delete(club_writes::leave),

@@ -1,5 +1,8 @@
 import { supabase } from "./supabase.js";
 import {
+  awardRustClubBookmark, createRustClubMeeting, deleteRustClub, deleteRustClubMeeting, removeRustClubMember,
+  replaceRustClubChapters, revokeRustClubBookmark, saveRustClubPlan, saveRustClubSettings, setRustClubMemberRole,
+  updateRustClubMeeting,
   createRustClubPost, fetchRustClubDetail, fetchRustClubsHub, joinRustClub, joinRustClubByCode, leaveRustClub,
   markRustClubRead, moderateRustClubPost, saveRustClubProgress, toggleRustClubReaction,
 } from "./rustSessionApi.js";
@@ -564,6 +567,9 @@ export async function updateClubSettings({
   rules,
 }) {
   const cleanRules = (rules || []).map((rule) => String(rule || "").trim()).filter(Boolean).slice(0, 12);
+  if (import.meta.env.VITE_RUST_CLUBS === "true") {
+    return saveRustClubSettings(clubId, { name, description, visibility, bannerUrl, iconUrl, rules: cleanRules });
+  }
   const { error } = await supabase.rpc("update_reading_club_settings", {
     p_club_id: Number(clubId),
     p_name: String(name || "").trim(),
@@ -601,6 +607,7 @@ export async function replaceClubChapters(clubId, chapters = []) {
     if (row.end_page !== null) previousPage = row.end_page;
   }
 
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return replaceRustClubChapters(clubId, cleanRows);
   const { error } = await supabase.rpc("replace_reading_club_chapters", {
     p_club_id: Number(clubId),
     p_chapters: cleanRows,
@@ -617,6 +624,9 @@ export async function updateClubReadingPlan({
   intervalDays,
   chaptersPerPeriod,
 }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") {
+    return saveRustClubPlan(clubId, { enabled, unlockedChapter, nextUnlockAt, intervalDays, chaptersPerPeriod });
+  }
   const { error } = await supabase.rpc("update_reading_club_plan", {
     p_club_id: Number(clubId),
     p_enabled: Boolean(enabled),
@@ -630,6 +640,7 @@ export async function updateClubReadingPlan({
 }
 
 export async function createClubMeeting({ clubId, title, startsAt, endsAt = null, location = "", description = "", eventType = "meeting" }) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return createRustClubMeeting(clubId, { title, startsAt, endsAt, location, description, eventType });
   const profile = await currentProfile();
   const { data, error } = await supabase
     .from("reading_club_meetings")
@@ -650,6 +661,7 @@ export async function createClubMeeting({ clubId, title, startsAt, endsAt = null
 }
 
 export async function updateClubMeeting(meetingId, values) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return updateRustClubMeeting(meetingId, values);
   const { error } = await supabase
     .from("reading_club_meetings")
     .update({
@@ -666,12 +678,14 @@ export async function updateClubMeeting(meetingId, values) {
 }
 
 export async function deleteClubMeeting(meetingId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return deleteRustClubMeeting(meetingId);
   const { error } = await supabase.from("reading_club_meetings").delete().eq("id", Number(meetingId));
   if (error) throw new Error(error.message || "No se pudo eliminar el evento.");
   return true;
 }
 
 export async function setClubMemberRole(clubId, userId, role) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return setRustClubMemberRole(clubId, userId, role);
   const { error } = await supabase.rpc("set_reading_club_member_role", {
     p_club_id: Number(clubId),
     p_user_id: userId,
@@ -682,6 +696,7 @@ export async function setClubMemberRole(clubId, userId, role) {
 }
 
 export async function removeClubMember(clubId, userId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return removeRustClubMember(clubId, userId);
   const { error } = await supabase.rpc("remove_reading_club_member", {
     p_club_id: Number(clubId),
     p_user_id: userId,
@@ -691,6 +706,7 @@ export async function removeClubMember(clubId, userId) {
 }
 
 export async function deleteReadingClub(clubId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return deleteRustClub(clubId);
   const { error } = await supabase.rpc("delete_reading_club", { p_club_id: Number(clubId) });
   if (error) throw new Error(error.message || "No se pudo eliminar el club.");
   return true;
@@ -851,6 +867,7 @@ export async function moderateClubPost(postId, action) {
 }
 
 export async function awardClubBookmark(clubId, userId, label, description = "") {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return awardRustClubBookmark(clubId, userId, label, description);
   const { data, error } = await supabase.rpc("award_reading_club_bookmark", {
     p_club_id: Number(clubId),
     p_user_id: userId,
@@ -862,6 +879,7 @@ export async function awardClubBookmark(clubId, userId, label, description = "")
 }
 
 export async function revokeClubBookmark(achievementId) {
+  if (import.meta.env.VITE_RUST_CLUBS === "true") return revokeRustClubBookmark(achievementId);
   const { error } = await supabase.rpc("revoke_reading_club_bookmark", {
     p_achievement_id: Number(achievementId),
   });

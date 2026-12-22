@@ -207,6 +207,98 @@ export async function moderateRustClubPost(postId, action, options = {}) {
   return true;
 }
 
+// Gestión del club: citas, miembros, ajustes, capítulos, plan y marcapáginas.
+const meetingBody = (values) => ({
+  title: values.title,
+  starts_at: values.startsAt,
+  ends_at: values.endsAt || null,
+  location: values.location,
+  description: values.description,
+  event_type: values.eventType,
+});
+
+export async function createRustClubMeeting(clubId, values, options = {}) {
+  const fallback = "No se pudo crear el evento.";
+  const data = await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/meetings`, options, "POST", meetingBody(values), fallback);
+  return { id: rustId(data.id, fallback) };
+}
+
+export async function updateRustClubMeeting(meetingId, values, options = {}) {
+  const fallback = "No se pudo editar el evento.";
+  await clubAction(`/api/me/club-meetings/${rustId(meetingId, fallback)}`, options, "PUT", meetingBody(values), fallback);
+  return true;
+}
+
+export async function deleteRustClubMeeting(meetingId, options = {}) {
+  const fallback = "No se pudo eliminar el evento.";
+  await clubAction(`/api/me/club-meetings/${rustId(meetingId, fallback)}`, options, "DELETE", undefined, fallback);
+  return true;
+}
+
+export async function setRustClubMemberRole(clubId, userId, role, options = {}) {
+  const fallback = "No se pudo cambiar el rol.";
+  const body = { role: role === "moderator" ? "moderator" : "member" };
+  await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/members/${segment(userId)}`, options, "PUT", body, fallback);
+  return true;
+}
+
+export async function removeRustClubMember(clubId, userId, options = {}) {
+  const fallback = "No se pudo retirar a la persona del club.";
+  await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/members/${segment(userId)}`, options, "DELETE", undefined, fallback);
+  return true;
+}
+
+export async function deleteRustClub(clubId, options = {}) {
+  const fallback = "No se pudo eliminar el club.";
+  await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}`, options, "DELETE", undefined, fallback);
+  return true;
+}
+
+export async function saveRustClubSettings(clubId, settings, options = {}) {
+  const fallback = "No se pudieron guardar los ajustes del club.";
+  await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/settings`, options, "PUT", {
+    name: settings.name,
+    description: settings.description,
+    visibility: settings.visibility === "private" ? "private" : "public",
+    banner_url: settings.bannerUrl,
+    icon_url: settings.iconUrl,
+    rules: settings.rules,
+  }, fallback);
+  return true;
+}
+
+export async function replaceRustClubChapters(clubId, chapters, options = {}) {
+  const fallback = "No se pudieron guardar los capítulos.";
+  await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/chapters`, options, "PUT", { chapters }, fallback);
+  return true;
+}
+
+export async function saveRustClubPlan(clubId, plan, options = {}) {
+  const fallback = "No se pudo guardar el plan de lectura.";
+  await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/plan`, options, "PUT", {
+    enabled: Boolean(plan.enabled),
+    unlocked_chapter: plan.unlockedChapter,
+    next_unlock_at: plan.nextUnlockAt || null,
+    interval_days: plan.intervalDays,
+    chapters_per_period: plan.chaptersPerPeriod,
+  }, fallback);
+  return true;
+}
+
+export async function awardRustClubBookmark(clubId, userId, label, description = "", options = {}) {
+  const fallback = "No se pudo conceder el marcapáginas.";
+  const data = await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/bookmarks`, options, "POST", {
+    user_id: userId, label, description,
+  }, fallback);
+  return rustId(data.id, fallback);
+}
+
+export async function revokeRustClubBookmark(bookmarkId, options = {}) {
+  const fallback = "No se pudo retirar el marcapáginas.";
+  await clubAction(`/api/me/club-bookmarks/${rustId(bookmarkId, fallback)}`, options, "DELETE", undefined, fallback);
+  return true;
+}
+
 export async function deleteRustBookReview(bookId, target = "all", options = {}) {
   const fallback = "No se pudo borrar tu opinión.";
   const query = new URLSearchParams({ target: String(target || "all") });

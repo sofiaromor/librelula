@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  awardRustClubBookmark, createRustClubMeeting, deleteRustClub, deleteRustClubMeeting, removeRustClubMember,
+  replaceRustClubChapters, revokeRustClubBookmark, saveRustClubPlan, saveRustClubSettings, setRustClubMemberRole,
+  updateRustClubMeeting,
   createRustClubPost, joinRustClub, joinRustClubByCode, leaveRustClub, markRustClubRead, moderateRustClubPost,
   saveRustClubProgress, toggleRustClubReaction,
   deleteRustBookReview, fetchRustBookReviews, fetchRustClubDetail, fetchRustClubsHub, fetchRustMyLibrary, removeRustBook,
@@ -174,4 +177,39 @@ test("club actions reject bad ids before calling Rust and show its messages", as
   await assert.rejects(leaveRustClub("7/otro", options), (error) => error.status === 400);
   assert.equal(calls.length, 0);
   await assert.rejects(joinRustClub(7, "x", options), /código de invitación/);
+});
+
+test("club management uses the expected routes, bodies and results", async () => {
+  const calls = [];
+  const ok = [200, { ok: true }];
+  const fetchImpl = fakeFetch({
+    "POST /api/me/clubs/7/meetings": [200, { ok: true, id: 3 }],
+    "PUT /api/me/club-meetings/3": ok,
+    "DELETE /api/me/club-meetings/3": ok,
+    "PUT /api/me/clubs/7/members/u-1": ok,
+    "DELETE /api/me/clubs/7/members/u-1": ok,
+    "PUT /api/me/clubs/7/settings": ok,
+    "PUT /api/me/clubs/7/chapters": ok,
+    "PUT /api/me/clubs/7/plan": ok,
+    "POST /api/me/clubs/7/bookmarks": [200, { ok: true, id: 12 }],
+    "DELETE /api/me/club-bookmarks/12": ok,
+    "DELETE /api/me/clubs/7": ok,
+  }, calls);
+  const options = { getToken: async () => TOKEN, fetchImpl };
+  const values = { title: "Cita", startsAt: "2027-01-01T10:00:00Z", endsAt: "", location: "", description: "", eventType: "debate" };
+  assert.deepEqual(await createRustClubMeeting(7, values, options), { id: 3 });
+  assert.equal(await updateRustClubMeeting(3, values, options), true);
+  assert.equal(await deleteRustClubMeeting(3, options), true);
+  assert.equal(await setRustClubMemberRole(7, "u-1", "moderator", options), true);
+  assert.equal(await removeRustClubMember(7, "u-1", options), true);
+  assert.equal(await saveRustClubSettings(7, { name: "Club", visibility: "private", rules: ["Respeto"] }, options), true);
+  assert.equal(await replaceRustClubChapters(7, [{ title: "Uno", end_page: 20 }], options), true);
+  assert.equal(await saveRustClubPlan(7, { enabled: true, unlockedChapter: 2, nextUnlockAt: "", intervalDays: 7, chaptersPerPeriod: 1 }, options), true);
+  assert.equal(await awardRustClubBookmark(7, "u-1", "Constancia", "", options), 12);
+  assert.equal(await revokeRustClubBookmark(12, options), true);
+  assert.equal(await deleteRustClub(7, options), true);
+  const bodies = calls.map((item) => item.body && JSON.parse(item.body));
+  assert.deepEqual(bodies[0], { title: "Cita", starts_at: "2027-01-01T10:00:00Z", ends_at: null, location: "", description: "", event_type: "debate" });
+  assert.equal(bodies[5].visibility, "private");
+  assert.equal(bodies[7].next_unlock_at, null);
 });
