@@ -359,27 +359,13 @@ function ClubChatList({
   currentChapter = 1,
   unlockedChapter = 1,
   isAdmin = false,
-  myProgress = 0,
-  collectiveProgress = 0,
-  meeting = null,
-  nextPlanSession = null,
-  libraryCount = 0,
-  achievementCount = 0,
   mobileOpen = false,
   onCloseMobile,
   onSelect,
-  onOpenPanel,
-  onSelectBook,
   onOpenProfile,
 }) {
   const [query, setQuery] = useState("");
   const selectedKey = selectedChannel === "general" ? "general" : `chapter:${selectedChapter}`;
-  const nextEvent = meeting || (nextPlanSession ? { starts_at: nextPlanSession } : null);
-  const nextEventDate = compactDate(nextEvent?.starts_at);
-  const nextEventLabel = nextEventDate
-    ? `${nextEventDate.day} ${nextEventDate.month} · ${nextEventDate.time}`
-    : "Sin fecha todavía";
-
   const conversations = useMemo(() => {
     const latestPost = (rows) => [...rows]
       .sort((first, second) => new Date(first.created_at).getTime() - new Date(second.created_at).getTime())
@@ -408,6 +394,7 @@ function ClubChatList({
         timestamp: latestPost(chapterPosts)?.created_at || null,
         count: chapterPosts.length,
         locked: planLocked || progressLocked,
+        lockedReason: planLocked ? "El club aún no lo ha abierto" : `Se abre cuando llegues al capítulo ${chapterNumber}`,
       };
     });
 
@@ -446,9 +433,7 @@ function ClubChatList({
     >
       <header className="club-chat-list-header">
         <div>
-          <span className="clubs-kicker">La mesa lectora</span>
           <h2>Conversaciones</h2>
-          <p>{conversations.length} espacios para hablar sin perder el hilo.</p>
         </div>
         <button
           type="button"
@@ -476,58 +461,6 @@ function ClubChatList({
         )}
       </label>
 
-      <div className="club-chat-list-context" aria-label="Contexto de lectura">
-        <button
-          type="button"
-          className="club-chat-book-card"
-          onClick={() => club.book ? onSelectBook?.(club.book) : onOpenPanel?.("shelf")}
-        >
-          <BookCover book={club.book} className="club-chat-book-cover" />
-          <span>
-            <small>{club.book ? "Lectura actual" : "Próxima lectura"}</small>
-            <strong>{club.book?.title || "Elegir un libro para el club"}</strong>
-            <em>{club.book?.author || "La conversación puede empezar igualmente."}</em>
-            <i><b style={{ width: `${myProgress}%` }} /></i>
-            <span>{club.book ? `Tu avance · ${myProgress}%` : "Abrir estantería"}</span>
-          </span>
-          <b aria-hidden="true">→</b>
-        </button>
-
-        <div className="club-chat-quick-grid">
-          <button type="button" onClick={() => onOpenPanel?.("progress")}>
-            <span aria-hidden="true">◔</span>
-            <small>Mi avance</small>
-            <strong>{myProgress}%</strong>
-          </button>
-          <button type="button" onClick={() => onOpenPanel?.("calendar")}>
-            <span aria-hidden="true">◷</span>
-            <small>Próxima cita</small>
-            <strong>{nextEventLabel}</strong>
-          </button>
-          <button type="button" onClick={() => onOpenPanel?.("members")}>
-            <span aria-hidden="true">♧</span>
-            <small>El círculo</small>
-            <strong>{members.length} miembros</strong>
-          </button>
-          <button type="button" onClick={() => onOpenPanel?.("shelf")}>
-            <span aria-hidden="true">⌑</span>
-            <small>Estantería</small>
-            <strong>{libraryCount} {libraryCount === 1 ? "lectura" : "lecturas"}</strong>
-          </button>
-        </div>
-
-        <div className="club-chat-context-footer">
-          <button type="button" onClick={() => onOpenPanel?.("achievements")}>
-            ❧ {achievementCount ? `${achievementCount} marcapáginas` : "Marcapáginas del club"}
-          </button>
-          <span>Avance colectivo · {collectiveProgress}%</span>
-        </div>
-      </div>
-
-      <div className="club-chat-list-heading">
-        <span>Conversaciones</span>
-        <small>{filteredConversations.length} disponibles</small>
-      </div>
       <div className="club-chat-list" role="list" aria-label="Lista de chats">
         {filteredConversations.map((conversation) => {
           const active = conversation.key === selectedKey;
@@ -544,7 +477,7 @@ function ClubChatList({
                   {conversation.timestamp && <time dateTime={conversation.timestamp}>{chatTime(conversation.timestamp)}</time>}
                 </span>
                 <span className="club-chat-list-subtitle">{conversation.subtitle}</span>
-                <span className="club-chat-list-preview">{conversation.locked ? "▣ Disponible cuando avances en la lectura" : conversation.lastPost ? <><ProfileLink profileId={conversation.lastPost.user_id} username={displayName(conversation.lastPost.profile)} onOpenProfile={onOpenProfile} clubId={club.id}>{displayName(conversation.lastPost.profile)}</ProfileLink>{": "}{chatPreviewText(conversation.lastPost)}</> : conversation.preview}</span>
+                <span className="club-chat-list-preview">{conversation.locked ? conversation.lockedReason : conversation.lastPost ? <><ProfileLink profileId={conversation.lastPost.user_id} username={displayName(conversation.lastPost.profile)} onOpenProfile={onOpenProfile} clubId={club.id}>{displayName(conversation.lastPost.profile)}</ProfileLink>{": "}{chatPreviewText(conversation.lastPost)}</> : conversation.preview}</span>
               </span>
               <span className="club-chat-list-meta">
                 {conversation.locked && <span className="club-chat-lock" aria-label="Conversación bloqueada">▣</span>}
@@ -565,73 +498,72 @@ function ClubChatList({
           </div>
         )}
       </div>
-
-      <footer className="club-chat-list-reading">
-        <ChatAvatar club={club} />
-        <span>
-          <small>Lectura actual</small>
-          <strong>{club.book?.title || "Aún sin libro elegido"}</strong>
-        </span>
-      </footer>
     </aside>
   );
 }
 
-function ClubChatReadingBar({
-  club,
-  myProgress = 0,
-  currentChapter = 1,
-  unlockedChapter = 1,
-  collectiveProgress = 0,
-  meeting = null,
-  nextPlanSession = null,
-  onOpenPanel,
-  onSelectBook,
-}) {
-  const nextEvent = meeting || (nextPlanSession ? { starts_at: nextPlanSession } : null);
-  const nextEventDate = compactDate(nextEvent?.starts_at);
-  const nextEventLabel = nextEventDate
-    ? `${nextEventDate.day} ${nextEventDate.month} · ${nextEventDate.time}`
-    : "Sin fecha";
+function ClubReadingNow({ club, myProgress = 0, currentChapter = 1, collectiveProgress = 0, onOpenPanel, onSelectBook }) {
+  if (!club.book) {
+    return (
+      <section className="club-reading-now is-empty" aria-label="Lectura del club">
+        <div className="club-reading-now-title">
+          <small>Próxima lectura</small>
+          <strong>Aún no hay libro elegido</strong>
+          <span>Podéis seguir conversando mientras lo decidís.</span>
+        </div>
+        <button type="button" className="club-reading-now-action" onClick={() => onOpenPanel("shelf")}>Abrir estantería</button>
+      </section>
+    );
+  }
+
+  const rhythms = [
+    { key: "me", label: "Tú", value: myProgress, detail: `cap. ${currentChapter}` },
+    { key: "club", label: "El club", value: collectiveProgress, detail: "de media" },
+  ];
 
   return (
-    <div className="club-chat-reading-bar">
-      <button
-        type="button"
-        className={`club-chat-reading-book${club.book ? "" : " is-empty"}`}
-        onClick={() => club.book ? onSelectBook?.(club.book) : onOpenPanel?.("shelf")}
-        aria-label={club.book ? `Abrir la ficha de ${club.book.title}` : "Abrir la estantería para elegir una lectura"}
-      >
-        <BookCover book={club.book} className="club-chat-reading-cover" />
-        <span>
-          <small>{club.book ? "Lectura actual" : "Próxima lectura"}</small>
-          <strong>{club.book?.title || "Aún no hay libro elegido"}</strong>
-          <em>{club.book?.author || "La mesa puede seguir conversando mientras lo decide."}</em>
-          <i><b style={{ width: `${myProgress}%` }} /></i>
-          <span>{club.book ? `Capítulo ${currentChapter} · ${myProgress}%` : "Abrir estantería"}</span>
-        </span>
-        <b aria-hidden="true">→</b>
-      </button>
-
-      <div className="club-chat-reading-actions" aria-label="Accesos de la lectura">
-        <button type="button" onClick={() => onOpenPanel?.("progress")}>
-          <small>Mi avance</small>
-          <strong>{myProgress}%</strong>
-        </button>
-        <button type="button" onClick={() => onOpenPanel?.("calendar")}>
-          <small>Próxima cita</small>
-          <strong>{nextEventLabel}</strong>
-        </button>
-        <button type="button" onClick={() => onOpenPanel?.("members")}>
-          <small>Ritmo del club</small>
-          <strong>{collectiveProgress}% colectivo</strong>
-        </button>
-        <button type="button" onClick={() => onOpenPanel?.("shelf")}>
-          <small>Capítulo abierto</small>
-          <strong>Hasta el {unlockedChapter}</strong>
-        </button>
+    <section className="club-reading-now" aria-label="Lectura del club">
+      <BookCover book={club.book} className="club-reading-now-cover" onOpen={onSelectBook} />
+      <div className="club-reading-now-title">
+        <small>Leyendo ahora</small>
+        <strong>{club.book.title}</strong>
+        <span>{club.book.author}</span>
       </div>
-    </div>
+      <div className="club-reading-now-rhythm">
+        {rhythms.map((rhythm) => (
+          <div key={rhythm.key} className={`is-${rhythm.key}`}>
+            <span>{rhythm.label}</span>
+            <i role="progressbar" aria-label={`Avance: ${rhythm.label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={rhythm.value}>
+              <b style={{ width: `${rhythm.value}%` }} />
+            </i>
+            <em>{rhythm.value}% <small>{rhythm.detail}</small></em>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="club-reading-now-action" onClick={() => onOpenPanel("progress")}>Actualizar mi avance</button>
+    </section>
+  );
+}
+
+function ClubSectionNav({ meeting, nextPlanSession, libraryCount = 0, memberCount = 0, achievementCount = 0, onOpenPanel }) {
+  const nextDate = compactDate(meeting?.starts_at || nextPlanSession);
+  const sections = [
+    { panel: "calendar", icon: "◷", label: "Calendario", value: nextDate ? `${nextDate.day} ${nextDate.month} · ${nextDate.time}` : "Sin citas" },
+    { panel: "members", icon: "♧", label: "Miembros", value: memberCount },
+    { panel: "shelf", icon: "⌑", label: "Estantería", value: libraryCount },
+    { panel: "achievements", icon: "❧", label: "Marcapáginas", value: achievementCount },
+  ];
+
+  return (
+    <nav className="club-section-nav" aria-label="Secciones del club">
+      {sections.map((section) => (
+        <button key={section.panel} type="button" onClick={() => onOpenPanel(section.panel)}>
+          <span aria-hidden="true">{section.icon}</span>
+          <strong>{section.label}</strong>
+          <small>{section.value}</small>
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -977,17 +909,10 @@ function ClubPreview({ club, onEnter, onSelectBook, isBusy = false }) {
         </div>
         <div className="clubs-featured-actions">
           <button type="button" className="clubs-primary-button" onClick={() => onEnter(club)} disabled={isBusy}>
-            {isBusy ? "Abriendo…" : isMember ? "Continuar leyendo" : "Unirme al club"}
+            {isBusy ? "Abriendo…" : isMember ? "Entrar en el club" : "Unirme al club"}
           </button>
         </div>
       </header>
-
-      <div className="clubs-preview-tabs" aria-label="Lo que encontrarás dentro del club">
-        <span className="is-active">Lectura compartida</span>
-        <span>Conversaciones</span>
-        <span>Ritmo sin spoilers</span>
-        <span>Calendario</span>
-      </div>
 
       <div className="clubs-preview-grid">
         <article className="clubs-preview-reading">
@@ -1025,20 +950,18 @@ function ClubPreview({ club, onEnter, onSelectBook, isBusy = false }) {
           ) : (
             <p className="clubs-soft-empty">El club todavía no ha fijado su próxima cita.</p>
           )}
-          <button type="button" onClick={() => onEnter(club)}>Ver calendario</button>
         </article>
 
-        <article className="clubs-preview-action-card">
-          <h3>Conversaciones sin spoilers</h3>
-          <p className="clubs-soft-empty">Debates generales y por capítulo, con los adelantos protegidos para que cada persona avance a su ritmo.</p>
-          <button type="button" onClick={() => onEnter(club)}>Ver conversaciones →</button>
-        </article>
-
-        <article className="clubs-preview-action-card">
-          <h3>Ritmo compartido</h3>
-          <p className="clubs-soft-empty">Consulta el avance de la mesa, descubre las reflexiones del grupo y prepara la próxima reunión.</p>
-          <button type="button" onClick={() => onEnter(club)}>Abrir el círculo →</button>
-        </article>
+        {!isMember && (
+          <article className="clubs-preview-inside">
+            <h3>Qué hay dentro</h3>
+            <ul>
+              <li>Un chat general y otro por capítulo.</li>
+              <li>Los capítulos que no has leído quedan ocultos, sin spoilers.</li>
+              <li>Calendario de reuniones y estantería del club.</li>
+            </ul>
+          </article>
+        )}
       </div>
     </section>
   );
@@ -1214,6 +1137,14 @@ function ClubComposer({
     if (replyTo) textareaRef.current?.focus();
   }, [replyTo]);
 
+  const canSend = !saving && Boolean(content.trim() || quoteText.trim() || imageFile);
+
+  function sendWithKeyboard(event) {
+    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    if (canSend) event.currentTarget.form?.requestSubmit();
+  }
+
   async function submit(event) {
     event.preventDefault();
     setSaving(true);
@@ -1259,6 +1190,7 @@ function ClubComposer({
         ref={textareaRef}
         value={content}
         onChange={(event) => setContent(event.target.value)}
+        onKeyDown={sendWithKeyboard}
         placeholder={replyTo ? "Escribe tu respuesta…" : channel === "chapter" ? "Escribe sobre este capítulo…" : "Comparte una idea con el club…"}
         aria-label={replyTo ? "Escribe tu respuesta" : "Escribe un mensaje"}
         rows={2}
@@ -1294,8 +1226,8 @@ function ClubComposer({
             onChange={(event) => setContainsSpoilers(event.target.checked)}
           />
         </label>
-        <button type="submit" className="club-send-button" disabled={saving || (!content.trim() && !quoteText.trim() && !imageFile)}>
-          {saving ? "…" : "➤"}<span className="sr-only">Enviar</span>
+        <button type="submit" className="club-send-button" title="Enviar (Ctrl + Enter)" disabled={!canSend}>
+          {saving ? "Enviando…" : "Enviar"}
         </button>
       </footer>
     </form>
@@ -2374,6 +2306,9 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
   const [mobileChatListOpen, setMobileChatListOpen] = useState(false);
   const [conversationPanel, setConversationPanel] = useState(null);
   const [notice, setNotice] = useState("");
+  const messagesRef = useRef(null);
+  const shownConversationRef = useRef(null);
+  const atLatestRef = useRef(true);
   const selectedChapterInfo = chapters.find((item) => item.chapter_number === selectedChapter);
   const visibleChapters = chapters.filter((item) => item.chapter_number <= clubUnlockedChapter + 1);
   const [renderReferenceTime] = useState(() => Date.now());
@@ -2457,6 +2392,29 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
     return grouped;
   }, [feed]);
 
+  // Abre cada conversación por lo último y solo acompaña los mensajes nuevos si
+  // la persona ya estaba al final o el mensaje es suyo.
+  const conversationKey = chatChannel === "general" ? "general" : `chapter:${selectedChapter}`;
+  const latestRootPost = rootFeed.at(-1);
+  const latestRootPostId = latestRootPost?.id || null;
+  const latestRootPostIsMine = Boolean(latestRootPost) && String(latestRootPost.user_id) === String(profile?.id);
+
+  useEffect(() => {
+    const box = messagesRef.current;
+    if (!box) return;
+    const changedConversation = shownConversationRef.current !== conversationKey;
+    shownConversationRef.current = conversationKey;
+    if (changedConversation || latestRootPostIsMine || atLatestRef.current) {
+      box.scrollTop = box.scrollHeight;
+      atLatestRef.current = true;
+    }
+  }, [conversationKey, latestRootPostId, latestRootPostIsMine]);
+
+  function trackMessagesScroll(event) {
+    const box = event.currentTarget;
+    atLatestRef.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  }
+
   function toggleThread(postId) {
     setOpenThreads((current) => {
       const next = new Set(current);
@@ -2468,8 +2426,9 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
   }
 
   async function publishClubPost() {
+    // Deja abierto el hilo respondido para que la respuesta se vea al publicarla.
+    setOpenThreads(replyingTo ? new Set([String(replyingTo.id)]) : new Set());
     setReplyingTo(null);
-    setOpenThreads(new Set());
     await onReload();
   }
 
@@ -2492,12 +2451,13 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
     onTab?.("chapters");
   }
 
+  const chapterReaders = members.filter((member) => Number(member.current_chapter) === selectedChapter).length;
   const chatTitle = chatChannel === "general"
     ? "Chat general"
     : `Capítulo ${selectedChapter} · ${selectedChapterInfo?.title || "Conversación"}`;
   const chatSubtitle = chatChannel === "general"
     ? `${members.length} miembros · conversación abierta`
-    : `${members.filter((member) => member.current_chapter === selectedChapter).length} personas leyendo · sin spoilers`;
+    : `${chapterReaders} ${chapterReaders === 1 ? "persona" : "personas"} en este capítulo`;
 
   return (
     <section className="club-inside club-inside-v2 club-inside-conversation">
@@ -2508,17 +2468,34 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
           <div>
             <span className="clubs-kicker">{club.visibility === "private" ? "Club privado" : "Club público"}</span>
             <h1>{club.name}</h1>
-            <p>{members.length} miembros · una conversación para toda la lectura</p>
+            <p>{club.description || "Una conversación para toda la lectura"}</p>
           </div>
         </div>
         <div className="club-conversation-actions">
-          <button type="button" onClick={() => openConversationPanel("about")} aria-label="Abrir información del club" title="Información">ⓘ</button>
-          <button type="button" onClick={() => onInvite(club)} aria-label="Invitar al club" title="Invitar">♙</button>
-          <button type="button" onClick={() => setSettingsOpen(true)} aria-label={isAdmin ? "Abrir ajustes" : "Abrir opciones"} title={isAdmin ? "Ajustes" : "Opciones"}>⚙</button>
+          <button type="button" className="is-main" onClick={() => onInvite(club)}><span aria-hidden="true">♙</span><b>Invitar</b></button>
+          <button type="button" onClick={() => openConversationPanel("about")}><span aria-hidden="true">ⓘ</span><b>Información</b></button>
+          <button type="button" onClick={() => setSettingsOpen(true)}><span aria-hidden="true">⚙</span><b>{isAdmin ? "Ajustes" : "Opciones"}</b></button>
         </div>
       </header>
 
       {notice && <div className="clubs-notice is-inline">{notice}<button type="button" onClick={() => setNotice("")}>×</button></div>}
+
+      <ClubReadingNow
+        club={club}
+        myProgress={myProgress}
+        currentChapter={currentChapter}
+        collectiveProgress={collectiveProgress}
+        onOpenPanel={openConversationPanel}
+        onSelectBook={onSelectBook}
+      />
+      <ClubSectionNav
+        meeting={meeting}
+        nextPlanSession={nextPlanSession}
+        libraryCount={library.length}
+        memberCount={members.length}
+        achievementCount={achievements.filter((item) => item.user_id === membership?.user_id).length}
+        onOpenPanel={openConversationPanel}
+      />
 
       <div className="club-chat-shell">
           <ClubChatList
@@ -2533,18 +2510,10 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
             currentChapter={currentChapter}
             unlockedChapter={clubUnlockedChapter}
             isAdmin={isAdmin}
-            myProgress={myProgress}
-            collectiveProgress={collectiveProgress}
-            meeting={meeting}
-            nextPlanSession={nextPlanSession}
-            libraryCount={library.length}
-            achievementCount={achievements.filter((item) => item.user_id === membership?.user_id).length}
             mobileOpen={mobileChatListOpen}
             onOpenProfile={onOpenProfile}
             onCloseMobile={() => setMobileChatListOpen(false)}
             onSelect={selectChat}
-            onOpenPanel={openConversationPanel}
-            onSelectBook={onSelectBook}
           />
           <main className="club-chat-window">
             <header className="club-chat-header">
@@ -2555,7 +2524,7 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
                 aria-label="Abrir conversaciones"
               >
                 <span aria-hidden="true">☰</span>
-                <span>Conversaciones</span>
+                <span>Chats</span>
               </button>
               <ChatAvatar club={club} chapterNumber={chatChannel === "chapter" ? selectedChapter : null} />
               <div className="club-chat-header-copy">
@@ -2563,36 +2532,20 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
                 <h2>{chatTitle}</h2>
                 <p>{chatSubtitle}</p>
               </div>
-              <div className="club-chat-header-actions">
-                <button type="button" onClick={() => openConversationPanel("about")} aria-label="Abrir información del club" title="Información del club">ⓘ</button>
-                <button type="button" onClick={() => onInvite(club)} aria-label="Invitar al club" title="Invitar">♙</button>
-              </div>
             </header>
-
-            <ClubChatReadingBar
-              club={club}
-              myProgress={myProgress}
-              currentChapter={currentChapter}
-              unlockedChapter={clubUnlockedChapter}
-              collectiveProgress={collectiveProgress}
-              meeting={meeting}
-              nextPlanSession={nextPlanSession}
-              onOpenPanel={openConversationPanel}
-              onSelectBook={onSelectBook}
-            />
 
             {chatChannel === "chapter" && (
               <article className="club-spoiler-mode club-chat-spoiler-mode">
                 <span>♧</span>
                 <div>
-                  <strong>Modo sin spoilers activado</strong>
-                  <p>Puedes conversar hasta el capítulo {accessibleChapter}; el club ha abierto hasta el {clubUnlockedChapter}.</p>
+                  <strong>Sin spoilers</strong>
+                  <p>Ves los mensajes hasta el capítulo {accessibleChapter}. El club ha abierto hasta el {clubUnlockedChapter}.</p>
                 </div>
                 <button type="button" onClick={() => openConversationPanel("progress")}>Pág. {membership?.current_page || 0} · cap. {currentChapter}</button>
               </article>
             )}
 
-            <div className="club-chat-messages" role="log" aria-live="polite" aria-label={chatTitle}>
+            <div className="club-chat-messages" ref={messagesRef} onScroll={trackMessagesScroll} role="log" aria-live="polite" aria-label={chatTitle}>
               {rootFeed.length === 0 && (
                 <div className="club-chat-empty">
                   <span aria-hidden="true">☕</span>
