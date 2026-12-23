@@ -1,9 +1,12 @@
 import * as fullProfile from "./profileApiImpl.js";
 import { getHomeReadingProfileOverview, invalidateHomeDataCaches } from "./homeDashboardFastApi.js";
+import { readHomeReadingCopy, saveHomeReadingCopy } from "./homeReadingCopy.js";
+import { supabase } from "./supabase.js";
 
 const HOME_READING_SNAPSHOT_KEY = "librelula:home-reading:v1";
 const HOME_READING_SNAPSHOT_MAX_AGE = 2 * 60_000;
 let homeReadingSnapshot = null;
+let copyRefreshTimer = 0;
 
 function readStoredSnapshot() {
   if (homeReadingSnapshot && Date.now() - homeReadingSnapshot.savedAt < HOME_READING_SNAPSHOT_MAX_AGE) {
@@ -33,6 +36,7 @@ function readStoredSnapshot() {
 function storeSnapshot(data) {
   const snapshot = { savedAt: Date.now(), data };
   homeReadingSnapshot = snapshot;
+  saveHomeReadingCopy(data);
 
   if (typeof window === "undefined") return;
   try {
@@ -52,12 +56,24 @@ export function invalidateHomeReadingSnapshot() {
   } catch {
     // Sin efecto funcional.
   }
+  // Tras un cambio, renueva la copia para que la próxima visita no enseñe el
+  // progreso anterior.
+  window.clearTimeout(copyRefreshTimer);
+  copyRefreshTimer = window.setTimeout(() => {
+    fetchHomeReadingOverview().catch(() => {});
+  }, 1_200);
 }
 
 async function fetchHomeReadingOverview() {
   const data = await getHomeReadingProfileOverview();
   storeSnapshot(data);
   return data;
+}
+
+/** Lecturas de la última visita de esta misma persona, sin pedir nada a la red. */
+export async function getLastHomeReading() {
+  const { data } = await supabase.auth.getSession();
+  return readHomeReadingCopy(data?.session?.user?.id);
 }
 
 export async function getProfileOverview(profileId) {
