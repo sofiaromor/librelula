@@ -4,6 +4,7 @@ import {
   normalizeAuthEmail,
   normalizeVerificationCode,
 } from "./authUtils.js";
+import { clearHomeReadingCopy } from "./homeReadingCopy.js";
 
 export const EMPTY_SUPABASE_SESSION = {
   authenticated: false,
@@ -21,8 +22,10 @@ const HOME_STORAGE_KEYS = [
 ];
 
 let sessionProfileCache = null;
+const sessionProfileInflight = new Map();
 
 function clearHomeSnapshots() {
+  clearHomeReadingCopy();
   if (typeof window === "undefined") return;
   try {
     HOME_STORAGE_KEYS.forEach((key) => window.sessionStorage.removeItem(key));
@@ -121,6 +124,15 @@ export async function getSupabaseAppSession() {
   const persisted = persistedSessionFor(user.id);
   if (persisted) return persisted;
 
+  // Al abrir la web varias partes piden la sesión a la vez: comparten la consulta.
+  if (!sessionProfileInflight.has(user.id)) {
+    sessionProfileInflight.set(user.id, loadSessionProfile(user)
+      .finally(() => sessionProfileInflight.delete(user.id)));
+  }
+  return sessionProfileInflight.get(user.id);
+}
+
+async function loadSessionProfile(user) {
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("id, legacy_id, username, avatar, bio, is_admin")

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import "./Biblioteca.css";
 import "./Inicio.css";
 import ProfileLink from "./ProfileLink.js";
-import { getProfileOverview } from "./lib/profileApi.js";
+import { getLastHomeReading, getProfileOverview } from "./lib/profileApi.js";
 import { saveCatalogUserBookProgress } from "./lib/catalogApi.js";
 import {
   addActivityComment,
@@ -354,33 +354,41 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
   useEffect(() => {
     let ignore = false;
 
-    async function loadHomeData() {
+    function loadHomeData() {
       setLoading(true);
       setSocialLoading(true);
       setMessage(null);
 
-      const [profileResult, socialResult] = await Promise.allSettled([
-        getProfileOverview(),
-        getHomeDashboardData(),
-      ]);
+      // Cada parte se pinta en cuanto llega; las lecturas no esperan a la actividad.
+      const reading = getProfileOverview();
+      const social = getHomeDashboardData();
+      let last = null;
 
-      if (ignore) return;
+      getLastHomeReading().then((copy) => {
+        if (ignore || !copy) return;
+        last = copy;
+        setHomeData((current) => current || copy);
+        setLoading(false);
+      }).catch(() => {});
 
-      if (profileResult.status === "fulfilled") {
-        setHomeData(profileResult.value);
-      } else {
-        setMessage(profileResult.reason?.message || "No se pudo cargar tu inicio lector.");
-      }
+      reading.then((data) => {
+        // Si mientras tanto se cambió un progreso, se conserva lo que hay en pantalla.
+        if (!ignore) setHomeData((current) => (!current || current === last ? data : current));
+      }).catch((error) => {
+        if (!ignore) setMessage(error?.message || "No se pudo cargar tu inicio lector.");
+      }).finally(() => {
+        if (!ignore) setLoading(false);
+      });
 
-      if (socialResult.status === "fulfilled") {
-        setSocialData(socialResult.value);
-        setGoalDraft(socialResult.value?.weekly?.pageGoal || 150);
-      } else {
-        setMessage((current) => current || socialResult.reason?.message || "No se pudo cargar tu actividad lectora.");
-      }
-
-      setLoading(false);
-      setSocialLoading(false);
+      social.then((data) => {
+        if (ignore) return;
+        setSocialData(data);
+        setGoalDraft(data?.weekly?.pageGoal || 150);
+      }).catch((error) => {
+        if (!ignore) setMessage((current) => current || error?.message || "No se pudo cargar tu actividad lectora.");
+      }).finally(() => {
+        if (!ignore) setSocialLoading(false);
+      });
     }
 
     loadHomeData();

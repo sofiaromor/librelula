@@ -247,7 +247,7 @@ export async function getHomeReadingProfileOverview() {
   const request = (async () => {
     const { data: rows, error } = await supabase
       .from("user_books")
-      .select("id, book_id, status, progress, progress_mode, total_minutes, minutes_read, total_chapters, current_chapter, started_at, finished_at, read_count, added_at")
+      .select("id, book_id, status, progress, progress_mode, total_minutes, minutes_read, total_chapters, current_chapter, started_at, finished_at, read_count, added_at, books(id, title, author, cover, pages, genre, year, saga_name, saga_number)")
       .eq("legacy_user_id", context.legacyId)
       .in("status", ["reading", "rereading"])
       .order("started_at", { ascending: false, nullsFirst: false })
@@ -255,14 +255,14 @@ export async function getHomeReadingProfileOverview() {
 
     if (error) throw apiError("No se pudieron cargar tus lecturas actuales.");
 
-    const safeRows = rows || [];
-    const booksById = await getBooksMap(safeRows.map((row) => row.book_id));
-    const currentReadingBooks = safeRows
+    const currentReadingBooks = (rows || [])
       .map((row) => {
-        const book = booksById.get(String(row.book_id));
+        const book = row.books;
         if (!book) return null;
         return {
           ...book,
+          cover: normalizeCover(book.cover),
+          pages: asNumber(book.pages),
           user_book_id: row.id,
           status: row.status,
           progress: clampProgress(row.progress),
