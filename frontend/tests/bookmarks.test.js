@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BOOKMARKS, bestStreak, bookmarkCollection, clubBookmark, lostClubBookmark, mergeBookmarkStates, resolveBookmark } from "../src/lib/bookmarks.js";
+import { BOOKMARKS, bestStreak, bookmarkCollection, clubBookmark, lostClubBookmark, mergeBookmarkStates, normalizeShowcase, resolveBookmark, showcaseItems } from "../src/lib/bookmarks.js";
 
 const unlocked = (overview, kept) => bookmarkCollection(overview, kept).filter((item) => item.unlocked).map((item) => item.id);
 const days = (...points) => points.map((value) => ({ points: value }));
@@ -54,4 +54,48 @@ test("detecta un marcapáginas del club retirado", () => {
   assert.equal(lostClubBookmark(chosen, [{ id: 3 }]), false);
   assert.equal(lostClubBookmark(chosen, Array.from({ length: 12 }, (_, id) => ({ id: id + 20 }))), false);
   assert.equal(lostClubBookmark({ id: "gato" }, []), false);
+});
+
+test("los géneros se reconocen en los formatos del catálogo", () => {
+  const book = (genre, extra) => ({ status: "completed", genre, ...extra });
+  const three = [book('["Terror"]'), book("Terror"), book('["Fantasía","Terror"]')];
+  assert.deepEqual(unlocked({ shelfBooks: three }), ["clasico", "fantasma"]);
+  assert.deepEqual(unlocked({ shelfBooks: three.map((item) => ({ ...item, status: "planned" })) }), ["clasico"]);
+  const varied = ["Fantasía", "Romance", "Humor", "Terror", "Juvenil"].map((genre) => book(genre));
+  assert.deepEqual(unlocked({ shelfBooks: varied }), ["clasico", "brujula"]);
+});
+
+test("sagas, libros largos, páginas, autores y puntuaciones", () => {
+  const books = (length, make) => ({ shelfBooks: Array.from({ length }, (_, i) => ({ status: "completed", ...make(i) })) });
+  assert.deepEqual(unlocked(books(3, () => ({ saga_name: "Empíreo" }))), ["clasico", "corona"]);
+  assert.deepEqual(unlocked(books(3, (i) => ({ saga_name: `Saga ${i}` }))), ["clasico"]);
+  assert.deepEqual(unlocked(books(1, () => ({ pages: 599 }))), ["clasico"]);
+  assert.deepEqual(unlocked(books(1, () => ({ pages: 600 }))), ["clasico", "ballena"]);
+  assert.deepEqual(unlocked(books(15, (i) => ({ author: `Autora ${i}` }))), ["clasico", "zorro"]);
+  assert.deepEqual(unlocked(books(25, () => ({ score: 3 }))), ["clasico", "constelacion"]);
+  assert.deepEqual(unlocked({ stats: { pages_read: 10000 } }), ["clasico", "faro"]);
+});
+
+test("todos los marcapáginas tienen un dibujo y un identificador válido", async () => {
+  const { readFileSync } = await import("node:fs");
+  const art = readFileSync(new URL("../src/BookmarkArt.jsx", import.meta.url), "utf8").split("const ART = ")[1];
+  const ids = BOOKMARKS.map((item) => item.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) {
+    assert.match(art, new RegExp(`\\b${id}: `));
+    assert.deepEqual(normalizeShowcase([id]), [id]);
+  }
+});
+
+test("la vitrina limita y limpia lo guardado", () => {
+  assert.deepEqual(normalizeShowcase(["gato", "gato", 7, "<b>", "Luna", "club:", "club:12", "te", "faro", "buho", "rosa"]), ["gato", "club:12", "te", "faro", "buho"]);
+  assert.deepEqual(normalizeShowcase("gato"), []);
+});
+
+test("la vitrina enseña lo elegido y, si no hay nada, lo conseguido", () => {
+  const items = bookmarkCollection({ shelfCounts: { completed: 10 }, clubAchievements: [{ id: 3, label: "Alma" }] });
+  const ids = (showcase) => showcaseItems(items, showcase).map((item) => item.id);
+  assert.deepEqual(ids(["herbario", "club:3", "club:99"]), ["herbario", "club:3"]);
+  assert.deepEqual(ids([]), ["club:3", "te", "herbario", "gato", "clasico"]);
+  assert.deepEqual(ids(["club:99"]), ["club:3", "te", "herbario", "gato", "clasico"]);
 });

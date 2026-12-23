@@ -561,14 +561,41 @@ fn visual_settings(value: &Value) -> Value {
             .as_f64()
             .map_or(fallback, |n| (n + 0.5).floor().clamp(min, max) as i64)
     };
-    json!({
+    let mut settings = json!({
         "avatarScale": setting("avatarScale", 100, 100.0, 160.0),
         "avatarX": setting("avatarX", 0, -20.0, 20.0),
         "avatarY": setting("avatarY", 0, -20.0, 20.0),
         "coverScale": setting("coverScale", 100, 100.0, 140.0),
         "coverX": setting("coverX", 50, 0.0, 100.0),
         "coverY": setting("coverY", 50, 0.0, 100.0),
-    })
+    });
+    let showcase = showcase(&value["showcase"]);
+    if !showcase.is_empty() {
+        settings["showcase"] = json!(showcase);
+    }
+    settings
+}
+
+/// Logros expuestos en el perfil. Mismos límites que `normalizeShowcase`.
+fn showcase(value: &Value) -> Vec<&str> {
+    let valid = |id: &str| match id.strip_prefix("club:") {
+        Some(number) => {
+            (1..=18).contains(&number.len()) && number.bytes().all(|b| b.is_ascii_digit())
+        }
+        None => (2..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_lowercase()),
+    };
+    let mut ids = Vec::new();
+    for id in value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+    {
+        if ids.len() < 5 && valid(id) && !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids
 }
 
 /// `PUT /api/me/profile/visual-settings`.
@@ -790,9 +817,26 @@ mod tests {
         assert_eq!(value["avatarScale"], 160);
         assert_eq!(value["avatarX"], -2);
         assert_eq!(value["coverX"], 50);
+        assert!(value.get("showcase").is_none());
         assert_eq!(short_bio(&"a".repeat(300)).len(), 240);
         // Un emoji ocupa dos unidades y no se parte.
         let almost = "a".repeat(239);
         assert_eq!(short_bio(&format!("{almost}😀")), almost);
+    }
+
+    #[test]
+    fn showcase_keeps_five_valid_achievements() {
+        let value = visual_settings(&json!({"showcase": [
+            "gato", "gato", 7, "<b>", "Luna", "club:", "club:1x", "club:12", "te", "faro", "buho", "rosa"
+        ]}));
+        assert_eq!(
+            value["showcase"],
+            json!(["gato", "club:12", "te", "faro", "buho"])
+        );
+        assert!(
+            visual_settings(&json!({"showcase": "gato"}))
+                .get("showcase")
+                .is_none()
+        );
     }
 }

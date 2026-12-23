@@ -152,6 +152,165 @@ function Vela({ fill }) {
   </>;
 }
 
+const Card = ({ fill, line, y = 42 }) => <>
+  <rect x="6" y={y} width="48" height={248 - y} rx="7" fill={fill} />
+  <rect x="10" y={y + 4} width="40" height={240 - y} rx="5" fill="none" stroke={line} strokeWidth="1.3" />
+</>;
+
+function Buho() {
+  return <>
+    <Card fill="#3b3558" line="#b9a5d6" />
+    <circle cx="30" cy="86" r="17" fill="#f3dc9a" /><circle cx="37" cy="81" r="14" fill="#3b3558" />
+    {star(18, 118, 4)}{star(43, 106, 3)}{star(44, 134, 5)}{star(19, 146, 3)}
+    <path fill="none" stroke="#8b5a37" strokeWidth="5" strokeLinecap="round" d="M12 190h36M22 190c-2 14 4 20 2 36M39 190c3 10-2 16 2 24" />
+    <g fill="#7fae6c"><ellipse cx="16" cy="183" rx="7" ry="3.5" transform="rotate(-25 16 183)" /><ellipse cx="45" cy="183" rx="6" ry="3" transform="rotate(30 45 183)" /><ellipse cx="29" cy="222" rx="6" ry="3" transform="rotate(-35 29 222)" /></g>
+    <path fill="#8a5f3c" d="M8 3c5 1 9 3 12 6 6-3 14-3 20 0 3-3 7-5 12-6 0 9 1 15 1 22 0 13-10 21-23 21S7 38 7 25C7 18 8 12 8 3z" />
+    <circle cx="19.5" cy="22" r="10.5" fill="#f4e3c4" /><circle cx="40.5" cy="22" r="10.5" fill="#f4e3c4" />
+    <circle cx="20" cy="22" r="6.5" fill="#e6a02f" /><circle cx="40" cy="22" r="6.5" fill="#e6a02f" /><circle cx="20" cy="22" r="3.6" fill="#241b17" /><circle cx="40" cy="22" r="3.6" fill="#241b17" />
+    <circle cx="21.5" cy="20.5" r="1.2" fill="#fff" /><circle cx="41.5" cy="20.5" r="1.2" fill="#fff" /><path fill="#e07b39" d="m26 27 4 9 4-9z" />
+    <path fill="none" stroke="#f4e3c4" strokeWidth="1.3" strokeLinecap="round" d="M23 40q2 3 4 0 2 3 4 0 2 3 4 0" />
+  </>;
+}
+
+function Faro({ fill }) {
+  return <>
+    <defs><linearGradient id={fill}><stop stopColor="#ffe9a8" stopOpacity="0" /><stop offset=".5" stopColor="#ffd873" stopOpacity=".95" /><stop offset="1" stopColor="#ffe9a8" stopOpacity="0" /></linearGradient></defs>
+    <path fill={`url(#${fill})`} d="M-6 10 30 21l36-11v26L30 25-6 36z" />
+    <path fill="#a83e3b" d="M17 14 30 1l13 13z" /><rect x="20" y="14" width="20" height="18" fill="#ffe28a" stroke="#4a3a35" strokeWidth="2" /><path stroke="#4a3a35" strokeWidth="1.3" d="M26.5 14v18M33.5 14v18" />
+    <rect x="14" y="32" width="32" height="6" rx="1.5" fill="#4a3a35" />
+    <path fill="#f8efe0" stroke="#cdb99d" d="M18 38h24l7 180H11z" />
+    <g fill="#c14f48"><path d="M17 66h26l1.2 32H15.8zM14.7 130h30.6l1.2 32H13.5zM12.3 194h35.4l.9 24H11.4z" /></g>
+    <g fill="#4a5f78"><path d="M26 58v-7a4 4 0 0 1 8 0v7zM26 122v-9a4 4 0 0 1 8 0v9zM26 186v-9a4 4 0 0 1 8 0v9z" /></g>
+    <path fill="#6f655c" d="M3 226q8-14 20-10 10-7 18 0 12-2 16 10z" />
+    <path fill="#3f7f9b" d="M2 224q7-7 14 0t14 0 14 0 14 0v18q0 6-6 6H8q-6 0-6-6z" /><path fill="none" stroke="#d6eef2" strokeWidth="1.8" d="M5 235q6-5 12 0t12 0 12 0 12 0" />
+  </>;
+}
+
+function Ballena() {
+  return <>
+    <Card fill="#1f4d68" line="#8cc4d4" />
+    <path fill="none" stroke="#5aa7c2" strokeWidth="3" strokeLinecap="round" d="M30 25C30 12 24 5 15 7c-6 2-6 9-1 9M30 25C30 12 36 5 45 7c6 2 6 9 1 9" />
+    <path fill="none" stroke="#5aa7c2" strokeWidth="3" strokeLinecap="round" d="M30 44V14" />
+    <path fill="none" stroke="#8cc4d4" strokeWidth="1.5" opacity=".7" d="M11 58q5-5 9.5 0t9.5 0 9.5 0 9.5 0" />
+    <path fill="#8fc0d3" d="M30 68c13 0 18 14 17 36-1 25-6 44-13 60l-1 14c8 0 13 5 15 13-7 2-13 1-18-5-5 6-11 7-18 5 2-8 7-13 15-13l-1-14c-7-16-12-35-13-60-1-22 4-36 17-36z" />
+    <path fill="#e9f3f2" d="M30 71c8 0 11 9 11 25 0 20-5 36-11 48-6-12-11-28-11-48 0-16 3-25 11-25z" />
+    <path fill="none" stroke="#a9cdd6" strokeWidth="1.3" d="M25 78v48M30 75v58M35 78v48" /><circle cx="15.5" cy="98" r="2" fill="#17303f" /><circle cx="44.5" cy="98" r="2" fill="#17303f" />
+    <path fill="#75aac0" d="M13 112c-4 6-5 14-2 22 5-3 7-8 7-13zM47 112c4 6 5 14 2 22-5-3-7-8-7-13z" />
+    <g fill="none" stroke="#8cc4d4" strokeWidth="1.3"><circle cx="19" cy="210" r="4" /><circle cx="39" cy="217" r="5.5" /><circle cx="28" cy="231" r="3" /><circle cx="43" cy="201" r="2" /></g>
+  </>;
+}
+
+function Dragon() {
+  return <>
+    <Card fill="#4a2440" line={GOLD} />
+    <path fill="none" stroke="#2f7d62" strokeWidth="15" strokeLinecap="round" d="M30 40c-2 20-16 26-13 44 3 16 26 14 26 34 0 18-25 17-26 36-1 16 18 18 20 32" />
+    <path fill="none" stroke="#a8d58c" strokeWidth="4.5" strokeLinecap="round" strokeDasharray="1 7" d="M30 44c-2 18-15 24-12 40 3 14 25 14 25 34 0 18-25 17-26 36-1 15 17 17 20 30" />
+    <path fill="none" stroke="#2f7d62" strokeWidth="7" strokeLinecap="round" d="M37 186c3 16-8 22-13 31" /><path fill="#e07b39" d="m27 211-14 5 5 5-3 9 14-9z" />
+    <g fill="#e6a93c"><path d="m9 72-7-5 3 11zM8 88l-8 1 8 7zM50 106l9-3-6 11zM51 124l8 4-10 5zM9 146l-9-2 6 10zM10 162l-8 4 10 5z" /></g>
+    <path fill="#e07b39" d="M13 17C5 13 3 6 5 0c5 4 10 6 14 9zM47 17c8-4 10-11 8-17-5 4-10 6-14 9z" />
+    <path fill="#2f7d62" d="M30 6c12 0 19 7 18 17-1 7-6 9-8 14-1 6-5 9-10 9s-9-3-10-9c-2-5-7-7-8-14C11 13 18 6 30 6z" /><path fill="#a8d58c" d="M30 28c5 0 8 4 8 9s-3 8-8 8-8-3-8-8 3-9 8-9z" />
+    <path fill="#f6d25a" d="M15 19q6-3 10 4-7 3-10-4zM45 19q-6-3-10 4 7 3 10-4z" /><path stroke="#241b17" strokeWidth="1.8" d="M20.5 18.5v5M39.5 18.5v5" /><circle cx="26.5" cy="35" r="1.5" fill="#1d4a3b" /><circle cx="33.5" cy="35" r="1.5" fill="#1d4a3b" />
+    {star(43, 82, 4)}{star(17, 118, 3)}{star(45, 160, 4)}{star(42, 228, 4)}
+  </>;
+}
+
+function Lupa() {
+  return <>
+    <path fill="#6b4630" d="M14 26C14 9 20 3 30 3s16 6 16 23z" /><path fill="#4b2f20" d="M13 21h34v6H13z" /><path fill="#7d5439" d="M2 28q28-9 56 0-6 9-28 9T2 28z" />
+    <Card fill="#2f3a3d" line="#c9a86a" y={38} />
+    <path fill="#e8dcc2" d="M15 52h30v44H15z" transform="rotate(-4 30 74)" /><path fill="none" stroke="#8b7d66" strokeWidth="1.3" d="m19 60 21-1.5M19 66l22-1.5M20 72l14-1M20 86l17-1.2" /><path fill="#a83e3b" d="m20 76 20-1.4.3 4.6-20 1.4z" />
+    <path stroke="#8b5a37" strokeWidth="9" strokeLinecap="round" d="M30 160v38" /><path stroke={GOLD} strokeWidth="5" d="M30 148v14" />
+    <circle cx="30" cy="130" r="18" fill="#bfe0de" stroke={GOLD} strokeWidth="4" /><path fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" d="M19 128q2-8 9-10" />
+    <g fill="none" stroke="#5b7f82" strokeWidth="1.4"><path d="M24 139q-3-12 6-13 9 1 6 13M27.5 140q-2-9 2.5-9.5 4.5.5 2.5 9.5M30 135v6" /></g>
+    <g fill="#c9a86a"><ellipse cx="21" cy="216" rx="4" ry="6" /><ellipse cx="21" cy="226" rx="2.8" ry="2.5" /><ellipse cx="39" cy="222" rx="4" ry="6" /><ellipse cx="39" cy="232" rx="2.8" ry="2.5" /></g>
+  </>;
+}
+
+function Rosa() {
+  return <>
+    <path fill="#5d9158" d="M17 30c-9 0-14 4-15 10 8 2 14 0 18-6zM43 30c9 0 14 4 15 10-8 2-14 0-18-6z" />
+    <Card fill="#f0d3cc" line="#b5505c" />
+    <path fill="none" stroke="#4f7d4b" strokeWidth="4" strokeLinecap="round" d="M30 40c-3 34 7 60 0 98s2 54 0 84" />
+    <g fill="#5d9158"><path d="M29 86C15 87 11 78 12 68c11 0 17 7 17 18zM32 112c13 1 17-8 16-18-10 0-16 7-16 18zM30 150c-14 1-18-8-17-18 11 0 17 7 17 18zM30 184c14 1 18-8 17-18-11 0-17 7-17 18z" /></g>
+    <path fill="#4f7d4b" d="m31 98 6-2-5 7zM29 126l-6-3 5 8zM31 164l-6-2 5 7z" />
+    <path fill="#b5505c" d="M30 214c-6-9-18-4-14 6 3 6 9 9 14 15 5-6 11-9 14-15 4-10-8-15-14-6z" />
+    <path fill="#c23f50" d="M30 2c5-3 10-1 12 3 7 0 10 6 8 12 3 7-1 13-6 15-3 8-9 11-14 11s-11-3-14-11c-5-2-9-8-6-15-2-6 1-12 8-12 2-4 7-6 12-3z" />
+    <path fill="#dc6470" d="M30 8c9 0 14 6 14 13s-6 14-14 14-14-7-14-14S21 8 30 8z" /><path fill="none" stroke="#8f2a3b" strokeWidth="1.9" strokeLinecap="round" d="M30 22c-3-3-7 1-4 5 4 4 11 1 11-5 0-8-11-10-15-3-4 8 2 15 10 14M42 14c4 5 4 12 0 17M18 12c4-5 11-6 16-4" />
+  </>;
+}
+
+function Cohete() {
+  return <>
+    <Card fill="#1d2547" line="#6f7fc4" />
+    <circle cx="44" cy="76" r="13" fill="#e2795a" /><path fill="#c25f49" d="M33 70q10 5 22-1l1.5 4q-12 6-24 1.5z" /><ellipse cx="44" cy="76" rx="20" ry="4.5" fill="none" stroke="#f3dc9a" strokeWidth="2" transform="rotate(-20 44 76)" />
+    <circle cx="17" cy="132" r="8" fill="#79b4c4" /><circle cx="14.5" cy="130" r="2" fill="#5793a6" /><circle cx="20" cy="135" r="1.5" fill="#5793a6" />
+    <circle cx="42" cy="176" r="10" fill="#8060a0" /><path fill="none" stroke="#a88cc6" strokeWidth="2" d="M33 174q9 4 18-1M34 181q8 3 15-1" />
+    {star(18, 96, 4)}{star(42, 112, 3)}{star(44, 142, 5)}{star(18, 164, 3)}{star(22, 202, 6)}{star(42, 218, 3)}{star(17, 230, 3)}
+    <path fill="none" stroke="#fff" opacity=".35" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" d="M30 66c-6 40 8 60 0 96s2 50 0 76" />
+    <path fill="#ef8d32" d="M22 40h16c1 10-4 13-8 22-4-9-9-12-8-22z" /><path fill="#ffe28a" d="M26 40h8c0 6-2 8-4 13-2-5-4-7-4-13z" />
+    <path fill="#c8483f" d="M19 24 9 36v9l12-5zM41 24l10 12v9l-12-5z" /><path fill="#f4ead9" stroke="#c9b9a4" d="M30 0c9 8 13 18 11 41H19C17 18 21 8 30 0z" /><path fill="#c8483f" d="M30 0c4 3.5 7 8 9 13H21c2-5 5-9.5 9-13z" />
+    <circle cx="30" cy="23" r="6" fill="#79b4c4" stroke="#4a5f78" strokeWidth="2" />
+  </>;
+}
+
+function Fantasma() {
+  return <>
+    <Card fill="#34303f" line="#8f86a8" />
+    <path fill="#eeeaf4" stroke="#b7aecb" strokeWidth="1.3" d="M30 1c13 0 21 9 21 22 0 36-2 56 1 88 1 9-6 10-10 3-4 9-9 9-12 1-3 8-8 8-12-1-4 7-11 6-10-3 3-32 1-52 1-88C9 10 17 1 30 1z" />
+    <ellipse cx="22" cy="20" rx="3.5" ry="5" fill="#34303f" /><ellipse cx="38" cy="20" rx="3.5" ry="5" fill="#34303f" /><ellipse cx="30" cy="31" rx="3" ry="4" fill="#34303f" /><circle cx="15" cy="28" r="2.5" fill="#e9b3bd" /><circle cx="45" cy="28" r="2.5" fill="#e9b3bd" />
+    <path fill="#a94f4a" d="M14 62q8-4 16 1 8-5 16-1v24q-8-4-16 1-8-5-16-1z" /><path fill="#f8efe0" d="M16.5 62q7-3 13.5 1.5Q36.5 59 43.5 62v20q-7-3-13.5 1.5Q23.5 79 16.5 82z" /><path stroke="#a99c88" strokeWidth="1" d="M30 63v20M20 67l7 1M20 72l7 1M33 68l7-1M33 73l7-1" />
+    <circle cx="13" cy="76" r="4" fill="#eeeaf4" stroke="#b7aecb" /><circle cx="47" cy="76" r="4" fill="#eeeaf4" stroke="#b7aecb" />
+    <circle cx="30" cy="152" r="14" fill="#f3dc9a" /><path fill="#1f1c27" d="M12 160q8-9 14-1 4-6 8 0 6-8 14 1-7-1-10 4-3-4-8 2-5-6-8-2-3-5-10-4z" />
+    <path fill="#1f1c27" d="M14 244v-44l6-9 6 9v10h6v-22l7-11 7 11v56z" /><g fill="#f3dc9a"><path d="M18 206h4v7h-4zM36 194h5v8h-5zM36 212h5v8h-5zM27 220h4v7h-4z" /></g>
+  </>;
+}
+
+function Brujula() {
+  return <>
+    <Card fill="#e8d3a6" line="#8b5a37" />
+    <circle cx="30" cy="5" r="4" fill="none" stroke="#a37a2c" strokeWidth="2.5" /><circle cx="30" cy="27" r="19" fill="#a37a2c" /><circle cx="30" cy="27" r="15.5" fill="#fbf3e0" />
+    <path stroke="#8b5a37" strokeWidth="1.5" d="M30 13.5v3M30 37.5v3M16.5 27h3M40.5 27h3" /><path fill="#c14f48" d="m38 17-5 13-6-6z" /><path fill="#3f6f8a" d="m22 37 5-13 6 6z" /><circle cx="30" cy="27" r="2" fill="#4a3a35" />
+    <path fill="#a9c08a" d="M10 78q9-8 18-2t10 14-9 12-19 2zM50 130q-12-3-17 6t4 16 13 3zM10 178q10-4 17 3t3 17-20 4z" />
+    <path fill="none" stroke="#6f9db0" strokeWidth="1.5" d="M38 68q4-3 8 0M16 122q4-3 8 0M14 128q4-3 8 0M38 172q4-3 8 0M36 220q4-3 8 0" />
+    <path fill="none" stroke="#a83e3b" strokeWidth="2.2" strokeDasharray="5 4.5" strokeLinecap="round" d="M20 88c26 4 28 20 14 32s-14 24 6 28 6 30-14 38-4 26 6 32" /><path stroke="#a83e3b" strokeWidth="3.5" strokeLinecap="round" d="m27 215 10 10m0-10-10 10" />
+    <path fill="#8b7d66" d="m34 200 5-9 5 9zM39 204l5-8 5 8z" />
+  </>;
+}
+
+function Corona() {
+  return <>
+    <path fill={GOLD} stroke="#a37a2c" strokeWidth="1.3" d="m7 40-4-28 13 12L30 3l14 21 13-12-4 28z" /><circle cx="30" cy="5" r="3.5" fill="#c14f48" /><circle cx="4" cy="12" r="3" fill="#3f7f9c" /><circle cx="56" cy="12" r="3" fill="#3f7f9c" />
+    <path fill="#c14f48" d="m30 23 5 6-5 6-5-6z" /><circle cx="17" cy="32" r="2.5" fill="#4f9169" /><circle cx="43" cy="32" r="2.5" fill="#4f9169" />
+    <path fill="#6b2740" d="M6 40h48v208l-12-11-12 11-12-11-12 11z" /><path fill="#f5ecdf" d="M6 40h48v13H6z" /><g fill="#2c2730"><path d="m14 43 2 6h-4zM26 45l2 6h-4zM38 43l2 6h-4zM48 45l2 6h-4z" /></g>
+    <path fill="none" stroke={GOLD} strokeWidth="1.3" d="M10 57v178M50 57v178" />
+    {[82, 126, 170].map((y, i) => <g key={y}><path fill="#8a3a55" stroke={GOLD} strokeWidth="1.2" d={`m30 ${y - 18} 14 18-14 18-14-18z`} /><text x="30" y={y + 1} fill="#f6d98c" fontFamily="Fraunces, Georgia, serif" fontSize="15" fontWeight="700" textAnchor="middle" dominantBaseline="central">{"I".repeat(i + 1)}</text></g>)}
+    {star(30, 211, 9)}
+  </>;
+}
+
+function Zorro() {
+  return <>
+    <Card fill="#3f6b57" line="#cfe0b8" />
+    <path fill="#d9702f" d="M16 40c-4 34-4 62 4 84 5 12 16 12 21 0 7-22 7-50 3-84z" /><path fill="#f8ecd8" d="M23 44c-2 26-1 44 7 62 8-18 9-36 7-62z" />
+    <path fill="#d9702f" d="M31 122c20 8 22 34 8 50-10 12-12 24-6 40-20-6-26-26-16-44 8-14 14-22 8-40z" /><path fill="#f8ecd8" d="M22 186c-4 12 0 22 11 26-5-12-4-22 1-31-3 5-8 7-12 5z" />
+    <path fill="#d9702f" d="M8 0c7 2 12 6 15 11 5-1 9-1 14 0 3-5 8-9 15-11 2 10 1 17-1 23-2 11-12 17-21 23C21 40 11 34 9 23 7 17 6 10 8 0z" /><path fill="#4a2a20" d="M11 4c4 2 7 5 9 8l-7 7c-2-5-3-10-2-15zM49 4c-4 2-7 5-9 8l7 7c2-5 3-10 2-15z" />
+    <path fill="#f8ecd8" d="M9 24c8-1 15 3 21 15 6-12 13-16 21-15-3 10-12 16-21 22-9-6-18-12-21-22z" /><ellipse cx="21" cy="22" rx="2.5" ry="3.2" fill="#241b17" /><ellipse cx="39" cy="22" rx="2.5" ry="3.2" fill="#241b17" /><ellipse cx="30" cy="43" rx="3.5" ry="2.8" fill="#241b17" />
+    <g fill="#cfe0b8"><path d="M14 226c0-7 4-10 8-11 1 6-2 11-8 11zM46 232c0-7-4-10-8-11-1 6 2 11 8 11z" /></g><g fill="#c14f48"><circle cx="14" cy="146" r="3" /><circle cx="12" cy="153" r="3" /></g>
+  </>;
+}
+
+function Constelacion({ fill }) {
+  const points = [[18, 70], [41, 88], [24, 112], [44, 134], [30, 158], [16, 182], [40, 200], [28, 226]];
+  return <>
+    <defs><linearGradient id={fill} x2="0" y2="1"><stop stopColor="#16323f" /><stop offset="1" stopColor="#255f63" /></linearGradient></defs>
+    <path fill={`url(#${fill})`} d="M13 42h34q7 0 7 7v199l-24-14-24 14V49q0-7 7-7z" /><path fill="none" stroke={GOLD} strokeWidth="1.3" d="M14 46h32q4 0 4 4v191l-20-11.5L10 241V50q0-4 4-4z" />
+    <path fill="none" stroke="#e9dcae" strokeWidth="1.2" opacity=".75" d={`M${points.map((point) => point.join(" ")).join("L")}`} />
+    {points.map(([x, y], i) => star(x, y, i % 3 ? 5 : 8, "#ffe9ae"))}
+    <g fill="#fff" opacity=".6">{[[36, 66], [14, 94], [34, 104], [16, 134], [44, 164], [26, 196], [44, 218], [16, 212]].map(([x, y]) => <circle key={y} cx={x} cy={y} r="1" />)}</g>
+    <path fill={GOLD} stroke="#a37a2c" strokeWidth="1.3" strokeLinejoin="round" d="m30 1 6.5 14 15.5 2-11.5 10.5L43.5 43 30 35.5 16.5 43l3-15.5L8 17l15.5-2z" /><path fill="#fff" opacity=".35" d="m30 1 6.5 14L30 35.5z" />
+  </>;
+}
+
 function Club({ id, name }) {
   const seed = Number(id.slice(5)) || 0;
   const [dark, light] = CLUB_COLORS[seed % CLUB_COLORS.length];
@@ -168,7 +327,9 @@ function Club({ id, name }) {
   </>;
 }
 
-const ART = { clasico: Clasico, gato: Gato, herbario: Herbario, torre: Torre, luna: Luna, vidriera: Vidriera, pluma: Pluma, te: Te, vela: Vela };
+const ART = { clasico: Clasico, gato: Gato, herbario: Herbario, torre: Torre, luna: Luna, vidriera: Vidriera, pluma: Pluma, te: Te, vela: Vela,
+  buho: Buho, faro: Faro, ballena: Ballena, dragon: Dragon, lupa: Lupa, rosa: Rosa, cohete: Cohete, fantasma: Fantasma,
+  brujula: Brujula, corona: Corona, zorro: Zorro, constelacion: Constelacion };
 
 export default function BookmarkArt({ bookmark, className = "" }) {
   const uid = useId().replace(/[^a-z0-9]/gi, "");

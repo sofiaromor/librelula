@@ -1,9 +1,32 @@
 .bookmark-art { display: block; width: 100%; height: auto; overflow: visible; }
 
-.bookmarks-row { display: flex; align-items: flex-start; gap: 10px; padding: 4px 0 2px; }
-.bookmarks-row > span { flex: 0 1 40px; min-width: 0; opacity: .85; }
-.bookmarks-row > .is-chosen { flex-basis: 48px; opacity: 1; filter: drop-shadow(0 5px 7px rgba(74, 48, 28, .3)); }
-.bookmarks-summary p { margin: 10px 0 6px; }
+/* Vitrina del perfil: madera, fondo cálido y cristal. */
+.bookmarks-showcase {
+  position: relative;
+  grid-column: 1 / -1;
+  overflow: hidden;
+  border: 10px solid #6b4329;
+  border-radius: 22px;
+  color: #fff4e0;
+  background: radial-gradient(circle at 50% 0, #a4714a, #6d452c 62%, #523220);
+  box-shadow: inset 0 0 0 2px #9a6a45, inset 0 14px 34px rgba(30, 16, 8, .5), 0 14px 30px rgba(74, 48, 28, .22);
+}
+.bookmarks-showcase::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 18%, rgba(255, 255, 255, .1) 19% 27%, transparent 28% 32%, rgba(255, 255, 255, .06) 33% 36%, transparent 37%);
+}
+.bookmarks-showcase header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px 4px; }
+.bookmarks-showcase h2 { margin: 0; color: #fff4e0; font: 600 1.5rem/1.2 "Fraunces", Georgia, serif; }
+.bookmarks-showcase header p { margin: 3px 0 0; color: #f0d9b8; }
+.bookmarks-showcase header button { position: relative; z-index: 1; flex: none; padding: 10px 18px; border: 0; border-radius: 22px; color: #4b2d1b; background: #f8e6c8; font: inherit; font-weight: 600; cursor: pointer; }
+.bookmarks-showcase ul { display: flex; justify-content: safe center; gap: 12px; margin: 0; padding: 18px 22px 22px; list-style: none; }
+.bookmarks-showcase li { flex: 0 1 204px; display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+.bookmarks-showcase .bookmark-art { width: 54px; margin-bottom: 14px; filter: drop-shadow(5px 8px 6px rgba(28, 14, 6, .5)); }
+.bookmarks-showcase li strong { color: #fff4e0; font: 600 1rem/1.2 "Fraunces", Georgia, serif; overflow-wrap: anywhere; }
+.bookmarks-showcase li small { margin-top: 3px; color: #f0d9b8; font-size: .8rem; line-height: 1.3; }
 
 .bookmarks-overlay {
   position: fixed;
@@ -29,45 +52,41 @@
 .bookmarks-dialog h2 { margin: 0; font: 600 1.7rem/1.15 "Fraunces", Georgia, serif; }
 .bookmarks-dialog header p { margin: 6px 0 0; color: #6d5644; }
 .bookmarks-close { flex: none; width: 42px; height: 42px; border: 0; border-radius: 50%; color: inherit; background: #f0e3d0; font-size: 1.5rem; line-height: 1; cursor: pointer; }
-.bookmarks-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 14px;
-  margin: 0;
-  padding: 6px 26px 22px;
-  overflow-y: auto;
-  list-style: none;
-}
-.bookmarks-grid button {
+.bookmarks-body { padding: 0 26px 22px; overflow-y: auto; }
+.bookmarks-body h3 { margin: 16px 0 10px; font: 600 1.15rem/1.2 "Fraunces", Georgia, serif; }
+.bookmarks-body section:first-child h3 { margin-top: 4px; }
+.bookmarks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.bookmarks-grid li {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 100%;
-  height: 100%;
+  min-width: 0;
   padding: 16px 10px 12px;
   border: 2px solid transparent;
   border-radius: 18px;
-  color: inherit;
   background: #f5eadb;
-  font: inherit;
   text-align: center;
-  cursor: pointer;
-  transition: transform .18s, border-color .18s;
 }
-.bookmarks-grid button:not(:disabled):hover { transform: translateY(-3px); border-color: #d9b98f; }
-.bookmarks-grid button:focus-visible, .bookmarks-close:focus-visible, .bookmarks-dialog footer button:focus-visible { outline: 3px solid #a96f4c; outline-offset: 2px; }
-.bookmarks-grid .is-chosen button { border-color: #496b5a; background: #edf1e6; }
+.bookmarks-grid .is-chosen { border-color: #496b5a; background: #edf1e6; }
 .bookmarks-grid .bookmark-art { width: 48px; margin-bottom: 8px; }
 .bookmarks-grid strong { font: 600 1rem/1.2 "Fraunces", Georgia, serif; overflow-wrap: anywhere; }
-.bookmarks-grid small { color: #6d5644; font-size: .8rem; line-height: 1.3; }
-.bookmarks-grid em { margin-top: auto; padding: 4px 11px; border-radius: 20px; color: #fffaf1; background: #805037; font-size: .8rem; font-style: normal; font-weight: 600; }
-.bookmarks-grid .is-chosen em { background: #496b5a; }
-.bookmarks-grid .is-locked button { cursor: default; background: #f3ede4; }
+.bookmarks-grid small { margin-bottom: 8px; color: #6d5644; font-size: .8rem; line-height: 1.3; }
+.bookmarks-actions { display: grid; gap: 6px; width: 100%; margin-top: auto; }
+.bookmarks-actions button { min-height: 36px; padding: 6px 8px; border: 1.5px solid #805037; border-radius: 20px; color: #fffaf1; background: #805037; font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; }
+.bookmarks-actions button[aria-pressed="true"] { border-color: #496b5a; background: #496b5a; }
+.bookmarks-actions .is-expose { color: #6b4329; background: none; }
+.bookmarks-actions .is-expose[aria-pressed="true"] { border-color: #c8953c; color: #4b2d1b; background: #f2d493; }
+.bookmarks-actions button:disabled { opacity: .45; cursor: default; }
+.bookmarks-grid .is-locked { background: #f3ede4; }
 .bookmarks-grid .is-locked .bookmark-art { filter: grayscale(1) contrast(.55) brightness(1.25); opacity: .55; }
-.bookmarks-grid .is-locked em { color: #6d5644; background: #e3d8c8; }
+.bookmarks-goal { display: grid; gap: 6px; justify-items: center; width: 100%; margin-top: auto; }
+.bookmarks-goal i { width: 82%; height: 7px; overflow: hidden; border-radius: 7px; background: #d9cfc1; }
+.bookmarks-goal b { display: block; height: 100%; border-radius: inherit; background: #a96f4c; }
+.bookmarks-goal em { color: #6d5644; font-size: .8rem; font-style: normal; font-weight: 600; }
+.bookmarks-close:focus-visible, .bookmarks-dialog button:focus-visible, .bookmarks-showcase button:focus-visible { outline: 3px solid #a96f4c; outline-offset: 2px; }
 .bookmarks-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 26px 18px; border-top: 1px solid #e7d8c5; }
-.bookmarks-dialog footer p { margin: 0; color: #8b3d2f; font-size: .88rem; }
+.bookmarks-dialog footer p { margin: 0; color: #6d5644; font-size: .88rem; }
 .bookmarks-dialog footer button { flex: none; padding: 11px 20px; border: 0; border-radius: 24px; color: #fffaf1; background: #805037; font: inherit; font-weight: 600; cursor: pointer; }
 
 .bookmark-toast {
@@ -101,6 +120,11 @@
   .bookmarks-overlay { padding: 10px; }
   .bookmarks-dialog { max-height: calc(100dvh - 20px); }
   .bookmarks-dialog header { padding: 18px 16px 10px; }
-  .bookmarks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px 16px 16px; }
+  .bookmarks-body { padding: 0 16px 16px; }
+  .bookmarks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .bookmarks-showcase { border-width: 7px; }
+  .bookmarks-showcase header { flex-wrap: wrap; padding: 16px 16px 2px; }
+  .bookmarks-showcase ul { gap: 8px; padding: 16px 12px 18px; overflow-x: auto; }
+  .bookmarks-showcase li { flex: 0 0 82px; }
   .bookmarks-dialog footer { padding: 12px 16px 14px; }
 }

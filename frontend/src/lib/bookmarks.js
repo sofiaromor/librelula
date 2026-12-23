@@ -15,17 +15,61 @@ export function bestStreak(overview) {
   return best;
 }
 
-export const BOOKMARKS = [
-  { id: "clasico", name: "Cinta clásica", how: "Para empezar" },
-  { id: "gato", name: "Gato curioso", how: "Termina tu primer libro", goal: 1, count: finished },
-  { id: "herbario", name: "Herbario", how: "Termina 10 libros", goal: 10, count: finished },
-  { id: "torre", name: "Torre de libros", how: "Termina 50 libros", goal: 50, count: finished },
-  { id: "luna", name: "Fases de la luna", how: "Lee 7 días seguidos", goal: 7, count: bestStreak },
-  { id: "vidriera", name: "Vidriera", how: "Lee 30 días seguidos", goal: 30, count: bestStreak },
-  { id: "pluma", name: "Pluma de tinta", how: "Escribe 5 reseñas", goal: 5, count: written },
-  { id: "te", name: "Té y tertulia", how: "Participa en un club de lectura", club: true },
-  { id: "vela", name: "Vela encendida", how: "Llega al final de una lectura de tu club", club: true },
+const readBooks = (overview) => (overview?.shelfBooks || []).filter((book) => book.status === "completed");
+const genresOf = (book) => String(book.genre || "").replace(/[[\]"]/g, "").split(/[,;|]+/)
+  .map((genre) => genre.trim().toLowerCase()).filter(Boolean);
+const inGenre = (...names) => (overview) => readBooks(overview)
+  .filter((book) => genresOf(book).some((genre) => names.includes(genre))).length;
+const distinct = (values) => new Set(values.filter(Boolean)).size;
+
+function longestSaga(overview) {
+  const counts = new Map();
+  for (const book of readBooks(overview)) {
+    const saga = String(book.saga_name || "").trim().toLowerCase();
+    if (saga) counts.set(saga, (counts.get(saga) || 0) + 1);
+  }
+  return Math.max(0, ...counts.values());
+}
+
+// En cada grupo, de más fácil a más difícil.
+export const BOOKMARK_GROUPS = [
+  { title: "Lectura", items: [
+    { id: "clasico", name: "Cinta clásica", how: "Para empezar" },
+    { id: "gato", name: "Gato curioso", how: "Termina tu primer libro", goal: 1, count: finished },
+    { id: "herbario", name: "Herbario", how: "Termina 10 libros", goal: 10, count: finished },
+    { id: "torre", name: "Torre de libros", how: "Termina 50 libros", goal: 50, count: finished },
+    { id: "buho", name: "Búho sabio", how: "Termina 100 libros", goal: 100, count: finished },
+    { id: "ballena", name: "Gran ballena", how: "Termina un libro de 600 páginas o más", goal: 1,
+      count: (overview) => readBooks(overview).filter((book) => Number(book.pages) >= 600).length },
+    { id: "faro", name: "Faro", how: "Suma 10.000 páginas leídas", goal: 10000, count: (overview) => Number(overview?.stats?.pages_read) || 0 },
+    { id: "corona", name: "Corona de saga", how: "Termina 3 libros de una misma saga", goal: 3, count: longestSaga },
+  ] },
+  { title: "Géneros", items: [
+    { id: "rosa", name: "Rosa eterna", how: "Termina 5 libros de romance", goal: 5, count: inGenre("romance", "novela erótica") },
+    { id: "lupa", name: "Lupa de detective", how: "Termina 5 libros de misterio o novela negra", goal: 5,
+      count: inGenre("misterio", "thriller", "suspense", "novela policíaca", "novela negra", "espionaje") },
+    { id: "dragon", name: "Dragón de tinta", how: "Termina 5 libros de fantasía", goal: 5, count: inGenre("fantasía", "narrativa fantástica") },
+    { id: "cohete", name: "Rumbo a las estrellas", how: "Termina 3 libros de ciencia ficción", goal: 3, count: inGenre("ciencia ficción", "distopía") },
+    { id: "fantasma", name: "Fantasma lector", how: "Termina 3 libros de terror", goal: 3, count: inGenre("terror", "paranormal") },
+    { id: "brujula", name: "Brújula", how: "Lee 5 géneros distintos", goal: 5,
+      count: (overview) => distinct(readBooks(overview).flatMap(genresOf)) },
+    { id: "zorro", name: "Zorro explorador", how: "Lee a 15 autores distintos", goal: 15,
+      count: (overview) => distinct(readBooks(overview).map((book) => String(book.author || "").trim().toLowerCase())) },
+  ] },
+  { title: "Constancia", items: [
+    { id: "pluma", name: "Pluma de tinta", how: "Escribe 5 reseñas", goal: 5, count: written },
+    { id: "constelacion", name: "Constelación", how: "Puntúa 25 libros", goal: 25,
+      count: (overview) => (overview?.shelfBooks || []).filter((book) => Number(book.score) > 0).length },
+    { id: "luna", name: "Fases de la luna", how: "Lee 7 días seguidos", goal: 7, count: bestStreak },
+    { id: "vidriera", name: "Vidriera", how: "Lee 30 días seguidos", goal: 30, count: bestStreak },
+  ] },
+  { title: "Clubes", items: [
+    { id: "te", name: "Té y tertulia", how: "Participa en un club de lectura" },
+    { id: "vela", name: "Vela encendida", how: "Llega al final de una lectura de tu club" },
+  ] },
 ];
+
+export const BOOKMARKS = BOOKMARK_GROUPS.flatMap((group) => group.items.map((item) => ({ ...item, group: group.title })));
 
 const BY_ID = new Map(BOOKMARKS.map((item) => [item.id, item]));
 
@@ -58,7 +102,7 @@ export function bookmarkCollection(overview, kept = []) {
         || (count ? current >= goal : item.id === "te" && awarded.length > 0);
       return { ...item, goal, current, unlocked };
     }),
-    ...awarded.map((achievement) => ({ ...clubBookmark(achievement), club: true, goal: 0, current: 0, unlocked: true })),
+    ...awarded.map((achievement) => ({ ...clubBookmark(achievement), group: "Clubes", goal: 0, current: 0, unlocked: true })),
   ];
 }
 
@@ -69,7 +113,7 @@ export function mergeBookmarkStates(...values) {
   const latest = valid.reduce((best, value) => (Number(value.at) || 0) > (Number(best?.at) || 0) ? value : best, null);
   return {
     chosen: resolveBookmark(latest?.chosen || DEFAULT_BOOKMARK),
-    kept: [...new Set(valid.flatMap((value) => Array.isArray(value.kept) ? value.kept.map(String) : []))].slice(0, 40),
+    kept: [...new Set(valid.flatMap((value) => Array.isArray(value.kept) ? value.kept.map(String) : []))].slice(0, 60),
     at: Number(latest?.at) || 0,
   };
 }
@@ -78,4 +122,22 @@ export function mergeBookmarkStates(...values) {
 export function lostClubBookmark(chosen, achievements = []) {
   return String(chosen?.id).startsWith("club:") && achievements.length < 12
     && !achievements.some((item) => `club:${item.id}` === chosen.id);
+}
+
+export const SHOWCASE_LIMIT = 5;
+
+// Mismos límites que `showcase` en rust/src/profile.rs.
+export function normalizeShowcase(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((id) => typeof id === "string" && /^(?:club:[0-9]{1,18}|[a-z]{2,20})$/.test(id)))].slice(0, SHOWCASE_LIMIT);
+}
+
+// Lo expuesto en el perfil. Quien visita no ve los conseguidos que se guardan en
+// la cuenta, así que para los de catálogo vale la elección de su dueña; los de
+// club tienen que seguir concedidos. Sin elegir nada, los últimos de la lista.
+export function showcaseItems(items, showcase = []) {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const picked = normalizeShowcase(showcase).map((id) => byId.get(id)).filter(Boolean);
+  if (picked.length) return picked;
+  return items.filter((item) => item.unlocked).reverse().slice(0, SHOWCASE_LIMIT);
 }

@@ -497,11 +497,12 @@ function CircleReader({ reader, onSelectBook, onSelectProfile }) {
   );
 }
 
-function SummaryView({ data, onSelectBook, onTabChange, onCollectionChange, onSelectProfile, onCreateCollection }) {
+function SummaryView({ data, onShowcaseChange, onSelectBook, onTabChange, onCollectionChange, onSelectProfile, onCreateCollection }) {
   const recentDays = (data.activityDays || []).slice(-7);
 
   return (
     <section className="profile-dashboard" id="profile-panel-summary" role="tabpanel">
+      <BookmarkCollection data={data} onShowcaseChange={onShowcaseChange} />
       <div className="profile-dashboard-main">
         <article className="profile-panel profile-reading-panel">
           <SectionHeading
@@ -579,11 +580,6 @@ function SummaryView({ data, onSelectBook, onTabChange, onCollectionChange, onSe
             ))}
           </div>
           <button type="button" className="profile-text-action" onClick={() => onTabChange?.("activity")}>Ver actividad →</button>
-        </article>
-
-        <article className="profile-panel profile-clubs-panel">
-          <SectionHeading title={data.isOwner ? "Mis marcapáginas" : "Marcapáginas"} />
-          <BookmarkCollection data={data} />
         </article>
 
         <article className="profile-panel profile-circle-panel">
@@ -1058,7 +1054,7 @@ export default function PerfilSupabase({
   function resetVisualSettings() {
     setVisualEditor((current) => ({
       ...current,
-      draft: normalizeProfileVisualSettings({}),
+      draft: normalizeProfileVisualSettings({ showcase: currentVisualSettings.showcase }),
       error: "",
     }));
   }
@@ -1068,6 +1064,15 @@ export default function PerfilSupabase({
       clearVisualCoverPreview();
       setVisualEditor({ open: false, draft: null, coverFile: null, coverPreviewUrl: "", saving: false, error: "" });
     }
+  }
+
+  // La vitrina viaja con los ajustes visuales: se conservan los demás.
+  async function saveShowcase(showcase) {
+    const saved = await updateProfileVisualSettings({ ...currentVisualSettings, showcase });
+    setState((current) => current.data ? {
+      ...current,
+      data: { ...current.data, profile: { ...current.data.profile, profile_visual_settings: saved } },
+    } : current);
   }
 
   async function saveVisualSettings() {
@@ -1221,6 +1226,7 @@ export default function PerfilSupabase({
         {currentTab === "summary" ? (
           <SummaryView
             data={data}
+            onShowcaseChange={saveShowcase}
             onSelectBook={onSelectBook}
             onTabChange={onTabChange}
             onCollectionChange={handleCollectionChange}
