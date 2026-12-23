@@ -35,7 +35,7 @@ vm.runInNewContext(compiled, {
     if (id.endsWith("ProfileLink.js")) return ProfileLink;
     if (id === "./ClubsIcon.jsx") return () => null;
     if (id === "./api.js") return { publicUrl: (path) => `/${path}` };
-    if (id.endsWith(".css") || id === "./lib/clubsApi.js") return {};
+    if (id.endsWith(".css") || id === "./lib/clubsApi.js" || id === "./lib/readingCelebration.js") return {};
     return require(id);
   },
   console, Date, Set, Map,

@@ -30,6 +30,7 @@ import {
   uploadClubAsset,
 } from "./lib/clubsApi.js";
 import ClubsIcon from "./ClubsIcon.jsx";
+import { celebrateReadingProgress } from "./lib/readingCelebration.js";
 import "./ClubesLectura.css";
 import "./Biblioteca.css";
 import "./ClubesDiseno.css";
@@ -1104,6 +1105,13 @@ function ClubProgressEditor({ club, membership, chapters, onSaved, compact = fal
     try {
       await updateClubProgress(club.id, chapter, page, percentage);
       setMessage("Tu avance se ha guardado también en Inicio y Mi biblioteca.");
+      if (page > initialPage) {
+        celebrateReadingProgress({
+          book: club.book,
+          previous: Math.min(percentage, memberProgress(membership, totalPages)),
+          progress: percentage,
+        });
+      }
       await onSaved?.();
     } catch (error) {
       setMessage(error.message || "No se pudo guardar el avance.");

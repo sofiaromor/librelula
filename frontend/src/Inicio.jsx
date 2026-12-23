@@ -14,6 +14,7 @@ import {
   toggleActivityLike,
 } from "./lib/homeDashboardApi.js";
 import AuthorLink from "./AuthorLink.jsx";
+import { celebrateReadingProgress } from "./lib/readingCelebration.js";
 
 const landing = {
   brand: "Librélula",
@@ -692,14 +693,19 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
         });
       }
 
+      // Solo al avanzar: corregir el progreso hacia atrás no se celebra.
+      const celebration = cleanProgress > previousProgress
+        ? celebrateReadingProgress({ book, previous: previousProgress, progress: cleanProgress })
+        : Promise.resolve();
+
       if (cleanProgress >= 100 && previousProgress < 100) {
-        setCompletedBook({
+        celebration.then(() => setCompletedBook({
           ...book,
           status: saved?.status || "completed",
           progress: saved?.progress ?? cleanProgress,
           finished_at: saved?.finished_at || null,
           read_count: saved?.read_count || book?.read_count || 1,
-        });
+        }));
       }
 
       setHomeData((current) => {

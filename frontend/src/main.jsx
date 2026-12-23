@@ -5,6 +5,7 @@ import App from "./App.jsx";
 import MobileReaderDock from "./MobileReaderDock.jsx";
 import GuestAccessGuard from "./GuestAccessGuard.jsx";
 import HomeWarmup from "./HomeWarmup.jsx";
+import ReadingProgressCelebration from "./ReadingProgressCelebration.jsx";
 import ResetPasswordPage from "./ResetPasswordPage.jsx";
 import "./MobileNavRefinement.css";
 import "./GuestNavFix.css";
@@ -25,6 +26,7 @@ createRoot(document.getElementById("root")).render(
         <App />
         <MobileReaderDock />
         <GuestAccessGuard />
+        <ReadingProgressCelebration />
       </>
     )}
   </StrictMode>,
