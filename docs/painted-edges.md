@@ -87,6 +87,18 @@ Los nuevos JSON pueden llevar originales/galerías sin esquinas. Un preset solo 
 
 También quedan pendientes las ediciones especiales cuya foto no muestra el canto. **El bribón y la luna** (9791387711573) y **Unidos por la sangre** (9791388204098) muestran «diseño de canto provisional» en la foto: se excluyen de los presets hasta tener el diseño definitivo. «Edición especial» no equivale a «canto pintado».
 
+## Ampliación (2026-12-23)
+
+Los lotes importados después de septiembre no pasaron por esta lista y el modelo 3D mostraba el fondo blanco de la foto como parte del libro («El marciano»). Se revisaron las portadas de los 1231 libros, sus ediciones secundarias y el lote de 217 registros pendiente. Los recortes nuevos están en `frontend/src/lib/productPhotoCrops.js`:
+
+- **76 ISBN con portada y canto pintado.** Incluyen El bribón y la luna, Unidos por la sangre y Saciar a la bestia, excluidos en septiembre: sus fotos actuales ya no llevan la marca de «provisional» ni están pixeladas.
+- **36 ISBN solo con portada**: hojas blancas, estuches o fotos donde no se ve el canto delantero. El canto sigue siendo de papel.
+- **4 libros sin ISBN**, reconocidos por su foto exacta.
+
+Una foto guardada sin ninguna esquina es solo la URL que trajo el scraper: ya no oculta el recorte verificado. Las elecciones hechas en el editor, que siempre guarda las esquinas de la portada, siguen teniendo prioridad.
+
+Antes de importar un lote, `tools/scraping_libros/scripts/revisar_fotos_producto.py` lista las fotos sobre fondo claro que aún no tienen recorte.
+
 ## Lo que se conserva
 
 El modo 2D sigue mostrando la portada original, sin rectificación. Lomos permanece estático. El lomo y la contraportada generados usan el color predominante de la portada; no se presentan como fotos reales. Las caras superior/inferior continúan el dibujo del canto de forma **aproximada**, no como extracción de caras ocultas. Si falta una foto verificada, permanece el papel neutro con orientación correcta.

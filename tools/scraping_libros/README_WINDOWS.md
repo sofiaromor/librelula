@@ -68,6 +68,16 @@ la luminosidad para el texto del panel de detalles. Guarda `hero_color` en
 el JSON y deja constancia de la imagen analizada. Si una portada falla,
 detiene la preparación para evitar asignarle silenciosamente un fondo gris.
 
+Comprueba también las fotos del libro sobre fondo blanco:
+
+```powershell
+python .\scripts\revisar_fotos_producto.py .\salidas\librelula_con_colores.json
+```
+
+Las que sean fotos en perspectiva necesitan un recorte en
+`frontend/src/lib/productPhotoCrops.js`. Sin él, el modelo 3D mostraría el fondo
+blanco como parte del libro.
+
 Antes de importar, revisa obra frente a reedición, idioma, coautorías y orden
 de saga. Un número de colección editorial no equivale a una saga narrativa.
 

@@ -94,7 +94,9 @@ export function normalizeBookVisual(value) {
 export function resolveBookVisual(book, edition) {
   const stored = normalizeBookVisual(edition ? edition.visual : book?.visual);
   // Saved choices take priority, including deliberately disabling the edge.
-  if (stored.product_image_url) return stored;
+  // El editor siempre guarda las esquinas de la portada: una foto sin ninguna es
+  // solo la URL que trajo el scraper y no debe tapar un recorte verificado.
+  if (stored.front_quad || stored.fore_edge_quad) return stored;
 
   // With a selected edition, never borrow the work's ISBN for an unknown one.
   const isbn = String(edition ? edition.isbn || "" : book?.isbn || "").replace(/[^0-9X]/gi, "");
@@ -122,7 +124,7 @@ export function resolveImportedBookVisual(item = {}) {
   const preset = resolveBookVisual({ isbn: item.isbn, cover: item.cover || item.imagen_portada });
   // Bare scraped URLs aren't saved crop choices. Never transfer the preset
   // to a different imported photograph or overwrite an existing face choice.
-  const usePreset = !visual.front_quad && !visual.fore_edge_quad && preset.fore_edge_quad
+  const usePreset = !visual.front_quad && !visual.fore_edge_quad && preset.front_quad
     && (!visual.product_image_url || preset.image_gallery.includes(visual.product_image_url));
   return usePreset ? preset : visual;
 }

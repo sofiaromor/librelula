@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { detectPaintedEdges, paintedEdgeReviewMessage, discardStaleFaceSelection } from "../src/lib/paintedEdges.js";
-import { VERIFIED_PAINTED_EDGE_PRESETS } from "../src/lib/paintedEdgePresets.js";
+import { VERIFIED_FRONT_PRESETS, VERIFIED_PAINTED_EDGE_PRESETS } from "../src/lib/paintedEdgePresets.js";
+import { EDGE_PHOTOS, PHOTOS_WITHOUT_ISBN } from "../src/lib/productPhotoCrops.js";
 import { FULL_FACE, normalizeFaceQuad, resolveBookVisual, resolveImportedBookVisual, faceHomography, projectPoint } from "../src/lib/book3dGeometry.js";
 
 const cases = JSON.parse(await readFile(new URL("./fixtures/painted-edges.json", import.meta.url), "utf8"));
@@ -16,7 +17,7 @@ for (const c of cases) test(`painted candidate: ${c.name}`, () => {
 
 test("all verified faces are valid, isolated by ISBN and rectified independently", () => {
   assert.equal(new Set(VERIFIED_PAINTED_EDGE_PRESETS.map((p) => p.isbn)).size, VERIFIED_PAINTED_EDGE_PRESETS.length);
-  assert.equal(VERIFIED_PAINTED_EDGE_PRESETS.length, 43);
+  assert.equal(VERIFIED_PAINTED_EDGE_PRESETS.length, 43 + EDGE_PHOTOS.length);
   for (const p of VERIFIED_PAINTED_EDGE_PRESETS) {
     for (const cover of p.cover_urls) {
       const v = resolveBookVisual({ isbn: p.isbn, cover });
@@ -79,4 +80,30 @@ test("imports prepare only verified ISBN/photo pairs and preserve deliberate cro
     assert.equal(resolveImportedBookVisual({ ...item, isbn:"", product_image_url:preset.product_image_url }).fore_edge_quad, null);
     assert.equal(resolveImportedBookVisual({ ...item, visual:{product_image_url:preset.product_image_url,front_quad:FULL_FACE,fore_edge_quad:null} }).fore_edge_quad, null);
   }
+});
+
+test("product photos without a painted edge still lose their white background", () => {
+  const painted = new Set(VERIFIED_PAINTED_EDGE_PRESETS.map((p) => p.isbn));
+  assert.equal(new Set(VERIFIED_FRONT_PRESETS.map((p) => p.isbn)).size, VERIFIED_FRONT_PRESETS.length);
+  for (const p of VERIFIED_FRONT_PRESETS) {
+    assert.equal(painted.has(p.isbn), false, p.isbn);
+    const visual = resolveBookVisual({ isbn: p.isbn, cover: p.cover_urls[0] });
+    assert.ok(visual.front_quad, p.isbn);
+    assert.equal(visual.fore_edge_quad, null);
+  }
+  for (const { url } of PHOTOS_WITHOUT_ISBN) assert.ok(resolveBookVisual({ isbn: null, cover: url }).front_quad, url);
+});
+
+test("a bare photo stored by the importer does not hide the verified crop", () => {
+  const isbn = "9791388147272"; // El marciano
+  const cover = "https://imagessl2.casadellibro.com/a/l/s7/72/9791388147272.webp";
+  const bare = { product_image_url: "https://imagessl2.casadellibro.com/a/l/t1/72/9791388147272.jpg", image_gallery: [], front_quad: null, fore_edge_quad: null };
+  const visual = resolveBookVisual({ isbn, cover }, { isbn, cover, visual: bare });
+  assert.equal(visual.product_image_url, cover);
+  assert.ok(visual.front_quad);
+  assert.ok(visual.fore_edge_quad);
+  // Sin recorte verificado se conserva la foto guardada, y una elección manual manda.
+  assert.equal(resolveBookVisual(null, { isbn: "9780000000000", cover, visual: bare }).product_image_url, bare.product_image_url);
+  const manual = { ...bare, front_quad: FULL_FACE };
+  assert.deepEqual(resolveBookVisual({ isbn, cover }, { isbn, cover, visual: manual }).front_quad, FULL_FACE);
 });

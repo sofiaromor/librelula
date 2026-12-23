@@ -2,6 +2,8 @@
 // Pixel coordinates refer to each ORIGINAL s7 photograph, not a generic mockup.
 // Keep provisional artwork, box sets and photos without a visible fore-edge out.
 // Public source links and the review procedure are in docs/painted-edges.md.
+import { EDGE_PHOTOS, FRONT_ONLY_PHOTOS, PHOTOS_WITHOUT_ISBN } from "./productPhotoCrops.js";
+
 const photos = [
   // ISBN, original height (width 552), front corners, fore-edge corners.
   ["9788408326472", 786, [[76,74],[424,42],[425,739],[76,700]], [[430,44],[466,51],[466,730],[430,739]]],
@@ -52,7 +54,7 @@ function photoUrls(isbn) {
   return [`${host}/s5/${suffix}/${isbn}.webp`, `${host}/s7/${suffix}/${isbn}.webp`];
 }
 
-export const VERIFIED_PAINTED_EDGE_PRESETS = photos.map(([isbn, height, front, edge]) => {
+function casaDelLibroPreset([isbn, height, front, edge]) {
   const [thumbnail, original] = photoUrls(isbn);
   const normalized = (points) => points.map(([x, y]) => [x / 552, y / height]);
   return {
@@ -61,7 +63,24 @@ export const VERIFIED_PAINTED_EDGE_PRESETS = photos.map(([isbn, height, front, e
     product_image_url: original,
     image_gallery: [thumbnail, original],
     front_quad: normalized(front),
-    fore_edge_quad: normalized(edge),
+    fore_edge_quad: edge ? normalized(edge) : null,
+  };
+}
+
+export const VERIFIED_PAINTED_EDGE_PRESETS = [...photos, ...EDGE_PHOTOS].map(casaDelLibroPreset);
+
+// Portada recortada, sin canto pintado.
+export const VERIFIED_FRONT_PRESETS = FRONT_ONLY_PHOTOS.map(casaDelLibroPreset);
+
+const PRESETS_WITHOUT_ISBN = PHOTOS_WITHOUT_ISBN.map(({ url, width, height, front, edge }) => {
+  const normalized = (points) => points.map(([x, y]) => [x / width, y / height]);
+  return {
+    isbn: "",
+    cover_urls: [url],
+    product_image_url: url,
+    image_gallery: [url],
+    front_quad: normalized(front),
+    fore_edge_quad: edge ? normalized(edge) : null,
   };
 });
 
@@ -96,12 +115,15 @@ VERIFIED_PAINTED_EDGE_PRESETS.push({
   fore_edge_quad: [[.7989,.0675],[.8478,.0761],[.8478,.9310],[.7989,.9425]],
 });
 
-const byIsbn = new Map(VERIFIED_PAINTED_EDGE_PRESETS.map((preset) => [preset.isbn, preset]));
-const byCover = new Map(VERIFIED_PAINTED_EDGE_PRESETS.flatMap((preset) => preset.cover_urls.map((url) => [url, preset])));
+const withIsbn = [...VERIFIED_PAINTED_EDGE_PRESETS, ...VERIFIED_FRONT_PRESETS];
+const byIsbn = new Map(withIsbn.map((preset) => [preset.isbn, preset]));
+const byCover = new Map([...withIsbn, ...PRESETS_WITHOUT_ISBN].flatMap((preset) => preset.cover_urls.map((url) => [url, preset])));
 
 export function verifiedPaintedEdgePreset(isbn, cover) {
   const preset = byIsbn.get(String(isbn || "").replace(/[^0-9X]/gi, ""));
-  return preset?.cover_urls.includes(cover) ? preset : null;
+  if (preset?.cover_urls.includes(cover)) return preset;
+  const byPhoto = byCover.get(cover);
+  return byPhoto && !byPhoto.isbn ? byPhoto : null;
 }
 
 export function verifiedOriginalImage(cover) {

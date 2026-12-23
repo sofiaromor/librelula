@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import "./Biblioteca.css";
 import "./BookDiscovery.css";
 import { apiFetch, publicUrl, readJsonResponse } from "./api.js";
 import {
@@ -1240,95 +1239,16 @@ export default function BooksCatalog({
 
   return (
     <>
-    <main className="lib-wall books-page">
-      <header className="lib-room catalog-room">
-        <div>
-          <span className="lib-kicker">Tu librería personal</span>
-          <h1>Encuentra tu próxima historia</h1>
-          <label className="catalog-search">
-            <span className="sr-only">Filtrar por nombre, autor o saga</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => updateSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (
-                  event.key === "Enter"
-                  && noLocalSearchMatch
-                  && search.trim().length >= 2
-                ) {
-                  event.preventDefault();
-                  searchOutsideCatalog();
-                }
-              }}
-              placeholder="Nombre del libro, autor o saga"
-            />
-            {search && (
-              <button type="button" onClick={() => updateSearch("")} aria-label="Limpiar búsqueda">×</button>
-            )}
-          </label>
-          <p aria-live="polite">
-            {filteredTotalBooks} {filteredTotalBooks === 1 ? "libro" : "libros"}
-            {hasCatalogFilters ? " con estos filtros" : " en las estanterías"}
-          </p>
-        </div>
-      </header>
-
-      {/* Al buscar, los resultados suben justo debajo del buscador. */}
-      {!hasSearch && (
-      <>
+    <main className="books-page">
       <section className="catalog-discovery" aria-label="Descubrir libros">
-        {discoveryError && <p className="catalog-discovery-error" role="alert">{discoveryError}</p>}
-
-        <article className="catalog-showcase">
-          <header>
-            <div>
-              <span>Los libros que están moviendo Librélula</span>
-              <h2>Escaparate de la semana</h2>
-            </div>
-            <small>Descubre una lectura y abre su ficha</small>
-          </header>
-
-          <div className="catalog-showcase-layout">
-            <div className="lib-shelf is-spines catalog-showcase-books" role="list" aria-label="Libros del escaparate semanal">
-              {discovery.weekly.map((book) => {
-                const selected = String(showcaseBook?.id) === String(book.id);
-                return (
-                  <button
-                    type="button"
-                    key={book.id}
-                    className={selected ? "is-selected" : ""}
-                    onClick={() => handleShowcaseBook(book)}
-                    role="listitem"
-                    aria-pressed={selected}
-                  >
-                    {book.cover ? <img src={publicUrl(book.cover)} alt={`Portada de ${book.title}`} loading="lazy" /> : <i>Sin portada</i>}
-                  </button>
-                );
-              })}
-            </div>
-
-            {showcaseBook && (
-              <div className="catalog-showcase-detail">
-                <span className="catalog-showcase-label">Selección semanal</span>
-                <h3>{showcaseBook.title}</h3>
-                <AuthorLink
-                  author={showcaseBook.author}
-                  onSelectAuthor={onSelectAuthor}
-                  className="catalog-showcase-author"
-                />
-                <p>{compactSynopsis(showcaseBook.synopsis)}</p>
-                <div>
-                  {showcaseBook.genre && <span>{normalizeBookGenres(showcaseBook.genre)[0]}</span>}
-                  {showcaseBook.year && <span>{showcaseBook.year}</span>}
-                  {showcaseBook.pages && <span>{showcaseBook.pages} págs.</span>}
-                </div>
-                <button type="button" onClick={() => openBook(showcaseBook)}>Ver ficha completa →</button>
-              </div>
-            )}
+        <div className="catalog-discovery-heading">
+          <div>
+            <span className="catalog-kicker">Tu librería personal</span>
+            <h1>Encuentra tu próxima historia</h1>
           </div>
-        </article>
+        </div>
+
+        {discoveryError && <p className="catalog-discovery-error" role="alert">{discoveryError}</p>}
 
         <div className="catalog-discovery-grid">
           <article className="catalog-editorial-panel catalog-latest-panel">
@@ -1344,8 +1264,9 @@ export default function BooksCatalog({
 
             <div className="catalog-latest-list">
               {discoveryLoading && <p className="catalog-discovery-muted">Preparando novedades…</p>}
-              {!discoveryLoading && discovery.latest.slice(0, 5).map((book) => (
+              {!discoveryLoading && discovery.latest.slice(0, 5).map((book, index) => (
                 <button type="button" key={book.id} onClick={() => openBook(book)}>
+                  <span className="catalog-latest-number">{String(index + 1).padStart(2, "0")}</span>
                   <span className="catalog-latest-cover">
                     {book.cover ? <img src={publicUrl(book.cover)} alt="" loading="lazy" /> : <i>Sin portada</i>}
                   </span>
@@ -1472,6 +1393,55 @@ export default function BooksCatalog({
           </article>
         </div>
 
+        <article className="catalog-weekly-showcase">
+          <header>
+            <div>
+              <span>Los libros que están moviendo Librélula</span>
+              <h2>Escaparate de la semana</h2>
+            </div>
+            <small>Descubre una lectura y abre su ficha</small>
+          </header>
+
+          <div className="catalog-showcase-layout">
+            <div className="catalog-showcase-books" role="list" aria-label="Libros del escaparate semanal">
+              {discovery.weekly.map((book, index) => {
+                const selected = String(showcaseBook?.id) === String(book.id);
+                return (
+                  <button
+                    type="button"
+                    key={book.id}
+                    className={selected ? "is-selected" : ""}
+                    onClick={() => handleShowcaseBook(book)}
+                    role="listitem"
+                    aria-pressed={selected}
+                  >
+                    <span>{index + 1}</span>
+                    {book.cover ? <img src={publicUrl(book.cover)} alt={`Portada de ${book.title}`} loading="lazy" /> : <i>Sin portada</i>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {showcaseBook && (
+              <div className="catalog-showcase-detail">
+                <span className="catalog-showcase-label">Selección semanal</span>
+                <h3>{showcaseBook.title}</h3>
+                <AuthorLink
+                  author={showcaseBook.author}
+                  onSelectAuthor={onSelectAuthor}
+                  className="catalog-showcase-author"
+                />
+                <p>{compactSynopsis(showcaseBook.synopsis)}</p>
+                <div>
+                  {showcaseBook.genre && <span>{normalizeBookGenres(showcaseBook.genre)[0]}</span>}
+                  {showcaseBook.year && <span>{showcaseBook.year}</span>}
+                  {showcaseBook.pages && <span>{showcaseBook.pages} págs.</span>}
+                </div>
+                <button type="button" onClick={() => openBook(showcaseBook)}>Ver ficha completa →</button>
+              </div>
+            )}
+          </div>
+        </article>
       </section>
 
       <ReaderCollections
@@ -1480,8 +1450,65 @@ export default function BooksCatalog({
         onSelectCollection={onSelectCollection}
         onCreateCollection={onCreateCollection}
       />
-      </>
-      )}
+
+      <header className="books-hero">
+        <div>
+          <span className="catalog-kicker">La biblioteca completa</span>
+          <h1>Busca entre todos los libros</h1>
+          <p>
+            {filteredTotalBooks} {filteredTotalBooks === 1 ? "libro" : "libros"}
+            {hasCatalogFilters ? " filtrados" : " disponibles"}
+          </p>
+        </div>
+
+        <div className="catalog-hero-actions">
+          <div className="catalog-name-filter">
+            <span>Filtrar por nombre</span>
+            <label className="catalog-search">
+              <span className="sr-only">Filtrar por nombre, autor o saga</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => updateSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter"
+                    && noLocalSearchMatch
+                    && search.trim().length >= 2
+                  ) {
+                    event.preventDefault();
+                    searchOutsideCatalog();
+                  }
+                }}
+                placeholder="Nombre del libro, autor o saga"
+              />
+              {search && (
+                <button type="button" onClick={() => updateSearch("")} aria-label="Limpiar búsqueda">×</button>
+              )}
+            </label>
+          </div>
+
+          {isAdmin && (
+            <div className="catalog-admin-actions">
+              <button
+                type="button"
+                className="catalog-goodreads-button"
+                onClick={onImportCatalog}
+              >
+                Importar JSON del scraper
+              </button>
+              <button
+                type="button"
+                className="catalog-create-button"
+                onClick={() => onAddBook?.("")}
+              >
+                Añadir un libro
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
 
       {hasSearch && search.trim().length >= 2 && !externalSearchedQuery && (
         <section className="external-search-callout is-compact" aria-labelledby="outside-search-title">
@@ -1867,26 +1894,9 @@ export default function BooksCatalog({
           <div className="catalog-browser-heading">
             <div>
               <span>Catálogo completo</span>
-              <h2>{hasSearch ? `Resultados de «${search.trim()}»` : "Todos los libros"}</h2>
+              <h2>Todos los libros</h2>
             </div>
-            {isAdmin && (
-              <div className="catalog-admin-actions">
-                <button
-                  type="button"
-                  className="catalog-goodreads-button"
-                  onClick={onImportCatalog}
-                >
-                  Importar JSON del scraper
-                </button>
-                <button
-                  type="button"
-                  className="catalog-create-button"
-                  onClick={() => onAddBook?.("")}
-                >
-                  Añadir un libro
-                </button>
-              </div>
-            )}
+              <p>Explora el catálogo por páginas.</p>
           </div>
 
       {!loading && filteredTotalBooks > 0 && (
