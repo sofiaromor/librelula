@@ -954,17 +954,15 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
 
                   return (
                     <article className="home-reading-item" key={book.id}>
-                      <div className="home-reading-nook">
-                        <button
-                          type="button"
-                          className="home-reading-cover home-book-cover-link"
-                          style={buildBookCoverStyle(book, index)}
-                          onClick={() => onSelectBook?.(book)}
-                          aria-label={`Abrir ficha de ${book.title}`}
-                        >
-                          {!book.cover ? book.title : null}
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        className="home-reading-cover home-book-cover-link"
+                        style={buildBookCoverStyle(book, index)}
+                        onClick={() => onSelectBook?.(book)}
+                        aria-label={`Abrir ficha de ${book.title}`}
+                      >
+                        {!book.cover ? book.title : null}
+                      </button>
 
                       <div className="home-reading-info">
                         <div className="home-reading-title-row">

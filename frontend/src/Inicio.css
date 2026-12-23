@@ -3956,13 +3956,10 @@
 .home-reader-greeting > button { flex: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: #fff6e8; color: var(--lib-walnut); font: inherit; font-weight: 800; cursor: pointer; }
 .home-reader-greeting > button:hover { background: #fff; }
 
-/* Mueble de lecturas: a la izquierda cada libro en su balda, a la derecha su ficha. */
-.home-reading-list { overflow: hidden; border-radius: 16px; background: linear-gradient(90deg, rgba(38, 21, 12, .5), transparent 14px 134px, rgba(38, 21, 12, .5) 148px) 0 0 / 148px 100% no-repeat, linear-gradient(90deg, #7a4d31 148px, #fffdf9 148px); box-shadow: 0 16px 34px -18px rgba(46, 28, 18, .55); }
-.home-reading-item { display: grid; grid-template-columns: 148px minmax(0, 1fr); }
-.home-reading-item + .home-reading-item .home-reading-info { border-top: 1px solid var(--lib-rule); }
-.home-reading-nook { display: grid; place-items: end center; padding: 20px 0 14px; background: var(--lib-plank) 0 100% / 100% 14px no-repeat, radial-gradient(90% 60% at 50% 0, rgba(255, 211, 143, .42), transparent 74%); }
-.home-reading-cover { display: flex; align-items: end; overflow: hidden; width: 92px; aspect-ratio: 2 / 3; padding: 8px; border: 0; border-radius: 3px 5px 5px 3px; background-position: center; background-size: cover; color: #fff6e8; font: 800 .75rem/1.2 "Playfair Display", Georgia, serif; text-align: left; box-shadow: 0 -1px 0 rgba(255, 255, 255, .25), 7px 0 14px -5px rgba(20, 10, 5, .7); }
-.home-reading-info { padding: 18px 22px; }
+/* Lecturas en curso: una ficha por libro. */
+.home-reading-list { display: grid; gap: 13px; }
+.home-reading-item { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 20px; padding: 17px; border: 1px solid var(--lib-rule); border-radius: 19px; background: #fffdf9; }
+.home-reading-cover { display: flex; align-items: end; overflow: hidden; width: 92px; aspect-ratio: 2 / 3; padding: 8px; border: 0; border-radius: 10px; background-position: center; background-size: cover; color: #fff6e8; font: 800 .75rem/1.2 "Playfair Display", Georgia, serif; text-align: left; box-shadow: 0 10px 22px rgba(53, 36, 27, .18); }
 
 /* La semana en lomos: cada día, un libro tan alto como las páginas leídas. */
 .home-week-chart { display: flex; justify-content: space-between; gap: 6px; height: 150px; padding: 0 12px; border-radius: 12px; background: linear-gradient(#fffdf9, #fffdf9) 0 100% / 100% 27px no-repeat, var(--lib-plank) 0 calc(100% - 27px) / 100% 10px no-repeat, var(--lib-niche); box-shadow: inset 0 0 0 1px var(--lib-rule); }
@@ -3983,8 +3980,6 @@
   .home-reader-greeting > button { display: none; }
 }
 @media (max-width: 560px) {
-  .home-reading-list { background: linear-gradient(90deg, rgba(38, 21, 12, .5), transparent 9px 83px, rgba(38, 21, 12, .5) 92px) 0 0 / 92px 100% no-repeat, linear-gradient(90deg, #7a4d31 92px, #fffdf9 92px); }
-  .home-reading-item { grid-template-columns: 92px minmax(0, 1fr); }
-  .home-reading-cover { width: 64px; padding: 5px; }
-  .home-reading-info { padding: 14px; }
+  .home-reading-item { grid-template-columns: 66px minmax(0, 1fr); gap: 13px; padding: 13px; }
+  .home-reading-cover { width: 66px; padding: 5px; }
 }
