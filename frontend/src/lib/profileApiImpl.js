@@ -1,3 +1,4 @@
+import { normalizeShowcase } from "./bookmarks.js";
 import { supabase } from "./supabase.js";
 import { buildReadingStreak } from "./readingStreak.js";
 import {
@@ -70,6 +71,7 @@ function boundedSetting(value, fallback, min, max) {
 
 export function normalizeProfileVisualSettings(value) {
   const settings = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const showcase = normalizeShowcase(settings.showcase);
   return {
     avatarScale: boundedSetting(settings.avatarScale, DEFAULT_PROFILE_VISUAL_SETTINGS.avatarScale, 100, 160),
     avatarX: boundedSetting(settings.avatarX, DEFAULT_PROFILE_VISUAL_SETTINGS.avatarX, -20, 20),
@@ -77,6 +79,7 @@ export function normalizeProfileVisualSettings(value) {
     coverScale: boundedSetting(settings.coverScale, DEFAULT_PROFILE_VISUAL_SETTINGS.coverScale, 100, 140),
     coverX: boundedSetting(settings.coverX, DEFAULT_PROFILE_VISUAL_SETTINGS.coverX, 0, 100),
     coverY: boundedSetting(settings.coverY, DEFAULT_PROFILE_VISUAL_SETTINGS.coverY, 0, 100),
+    ...(showcase.length ? { showcase } : {}),
   };
 }
 

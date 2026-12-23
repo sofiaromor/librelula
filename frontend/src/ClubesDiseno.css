@@ -288,7 +288,9 @@
 .clubs-page .club-members-grid-v3 .club-member-percentage { position: absolute; top: 14px; right: 50px; font-size: 1.25rem; }
 .cl-bookmarks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .cl-bookmarks li { display: flex; align-items: center; gap: 16px; padding: 18px; border: 1px solid var(--cl-line); border-radius: 20px; background: var(--cl-card); }
-.cl-bookmarks .cl-icon { color: var(--cl-accent); font-size: 1.7rem; }
+.cl-bookmarks .bookmark-art { flex: none; width: 40px; }
+.cl-bookmarks .cl-button { margin-top: 12px; }
+.clubs-page .cl-bookmarks-hint { margin: 0 0 16px; color: var(--cl-soft); }
 .clubs-page .cl-bookmarks h3 { margin: 0; font-size: 1.15rem; }
 .clubs-page .cl-bookmarks p { margin: 2px 0 0; color: var(--cl-soft); }
 .clubs-page .club-chat-panel > header h2 { font-size: 1.7rem; }

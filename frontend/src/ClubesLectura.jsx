@@ -30,6 +30,11 @@ import {
   uploadClubAsset,
 } from "./lib/clubsApi.js";
 import ClubsIcon from "./ClubsIcon.jsx";
+import BookmarkArt from "./BookmarkArt.jsx";
+import useBookmarks from "./useBookmarks.js";
+import { clubBookmark } from "./lib/bookmarks.js";
+import { unlockBookmarks } from "./lib/bookmarksStore.js";
+import { celebrateReadingProgress } from "./lib/readingCelebration.js";
 import "./ClubesLectura.css";
 import "./Biblioteca.css";
 import "./ClubesDiseno.css";
@@ -1104,6 +1109,15 @@ function ClubProgressEditor({ club, membership, chapters, onSaved, compact = fal
     try {
       await updateClubProgress(club.id, chapter, page, percentage);
       setMessage("Tu avance se ha guardado también en Inicio y Mi biblioteca.");
+      if (page > initialPage) {
+        celebrateReadingProgress({
+          book: club.book,
+          previous: Math.min(percentage, memberProgress(membership, totalPages)),
+          progress: percentage,
+          saved: true,
+        });
+      }
+      if (percentage >= 100) unlockBookmarks(["vela"]);
       await onSaved?.();
     } catch (error) {
       setMessage(error.message || "No se pudo guardar el avance.");
@@ -1669,7 +1683,8 @@ function ClubMembersPanel({ club, membership, members, achievements = [], onRelo
   );
 }
 
-function ClubBookmarks({ achievements, membership }) {
+function ClubBookmarks({ achievements, membership, clubName }) {
+  const { state, notice, choose } = useBookmarks();
   const mine = achievements.filter((item) => item.user_id === membership?.user_id);
   if (!mine.length) {
     return (
@@ -1680,11 +1695,26 @@ function ClubBookmarks({ achievements, membership }) {
     );
   }
   return (
-    <ul className="cl-bookmarks">
-      {mine.map((item) => (
-        <li key={item.id}><ClubsIcon name="bookmark" /><div><h3>{item.label}</h3>{item.description && <p>{item.description}</p>}</div></li>
-      ))}
-    </ul>
+    <>
+      <p className="cl-bookmarks-hint">Elige uno para llevarlo en tu libro cada vez que guardes tu progreso.</p>
+      <ul className="cl-bookmarks">
+        {mine.map((item) => {
+          const bookmark = clubBookmark(item, clubName);
+          const inUse = state?.chosen.id === bookmark.id;
+          return (
+            <li key={item.id}>
+              <BookmarkArt bookmark={bookmark} />
+              <div>
+                <h3>{item.label}</h3>
+                {item.description && <p>{item.description}</p>}
+                <button type="button" className="cl-button" aria-pressed={inUse} disabled={inUse} onClick={() => choose(bookmark)}>{inUse ? "En uso" : "Usar"}</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {notice && <p role="status">{notice}</p>}
+    </>
   );
 }
 
@@ -2115,6 +2145,11 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
   const collectiveProgress = Math.round(members.reduce((sum, item) => sum + Number(item.progress || 0), 0) / Math.max(1, members.length));
   const chatChannel = tab === "chapters" ? "chapter" : "general";
   const myProgress = Math.max(0, Math.min(100, Number(membership?.progress) || 0));
+  const isMember = Boolean(membership?.user_id);
+
+  useEffect(() => {
+    if (isMember) unlockBookmarks(["te"]);
+  }, [isMember]);
 
   const chapterPosts = useMemo(
     () => posts.filter((post) => post.channel === "chapter" && post.chapter_number === selectedChapter),
@@ -2411,7 +2446,7 @@ function ClubInside({ data, tab, onTab, onBack, onReload, onSelectBook, onInvite
 
       {view === "achievements" && (
         <section className="cl-section" aria-label="Marcapáginas del club">
-          <ClubBookmarks achievements={achievements} membership={membership} />
+          <ClubBookmarks achievements={achievements} membership={membership} clubName={club.name} />
         </section>
       )}
 

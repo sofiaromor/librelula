@@ -15,6 +15,7 @@ import {
 } from "./lib/profileApi.js";
 import { getProfileConnections } from "./lib/friendsApi.js";
 import AuthorLink from "./AuthorLink.jsx";
+import BookmarkCollection from "./BookmarkCollection.jsx";
 import ProfileLink from "./ProfileLink.js";
 import "./Biblioteca.css";
 import "./PerfilSupabase.css";
@@ -496,11 +497,12 @@ function CircleReader({ reader, onSelectBook, onSelectProfile }) {
   );
 }
 
-function SummaryView({ data, onSelectBook, onTabChange, onCollectionChange, onSelectProfile, onCreateCollection }) {
+function SummaryView({ data, onShowcaseChange, onSelectBook, onTabChange, onCollectionChange, onSelectProfile, onCreateCollection }) {
   const recentDays = (data.activityDays || []).slice(-7);
 
   return (
     <section className="profile-dashboard" id="profile-panel-summary" role="tabpanel">
+      <BookmarkCollection data={data} onShowcaseChange={onShowcaseChange} />
       <div className="profile-dashboard-main">
         <article className="profile-panel profile-reading-panel">
           <SectionHeading
@@ -578,27 +580,6 @@ function SummaryView({ data, onSelectBook, onTabChange, onCollectionChange, onSe
             ))}
           </div>
           <button type="button" className="profile-text-action" onClick={() => onTabChange?.("activity")}>Ver actividad →</button>
-        </article>
-
-        <article className="profile-panel profile-clubs-panel">
-          <SectionHeading title="Marcapáginas de clubes" />
-          {data.clubAchievements?.length ? (
-            <div className="profile-club-achievements">
-              {data.clubAchievements.slice(0, 4).map((achievement) => (
-                <article key={achievement.id}>
-                  <span aria-hidden="true">❧</span>
-                  <div>
-                    <strong>{achievement.label}</strong>
-                    <small>{achievement.club?.name || "Club de lectura"}</small>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="profile-coming-soon">
-              <p>{data.isOwner ? "Los que consigas en tus clubes aparecerán aquí." : "Todavía no tiene ninguno."}</p>
-            </div>
-          )}
         </article>
 
         <article className="profile-panel profile-circle-panel">
@@ -1073,7 +1054,7 @@ export default function PerfilSupabase({
   function resetVisualSettings() {
     setVisualEditor((current) => ({
       ...current,
-      draft: normalizeProfileVisualSettings({}),
+      draft: normalizeProfileVisualSettings({ showcase: currentVisualSettings.showcase }),
       error: "",
     }));
   }
@@ -1083,6 +1064,15 @@ export default function PerfilSupabase({
       clearVisualCoverPreview();
       setVisualEditor({ open: false, draft: null, coverFile: null, coverPreviewUrl: "", saving: false, error: "" });
     }
+  }
+
+  // La vitrina viaja con los ajustes visuales: se conservan los demás.
+  async function saveShowcase(showcase) {
+    const saved = await updateProfileVisualSettings({ ...currentVisualSettings, showcase });
+    setState((current) => current.data ? {
+      ...current,
+      data: { ...current.data, profile: { ...current.data.profile, profile_visual_settings: saved } },
+    } : current);
   }
 
   async function saveVisualSettings() {
@@ -1236,6 +1226,7 @@ export default function PerfilSupabase({
         {currentTab === "summary" ? (
           <SummaryView
             data={data}
+            onShowcaseChange={saveShowcase}
             onSelectBook={onSelectBook}
             onTabChange={onTabChange}
             onCollectionChange={handleCollectionChange}
