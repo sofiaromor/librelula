@@ -7,6 +7,7 @@ import {
   createRustClubPost, fetchRustClubDetail, fetchRustClubsHub, joinRustClub, joinRustClubByCode, leaveRustClub,
   markRustClubRead, moderateRustClubPost, saveRustClubProgress, toggleRustClubReaction,
 } from "./rustSessionApi.js";
+import { searchRustClubBooks } from "./rustReaderApi.js";
 
 const PROFILE_FIELDS = "id, legacy_id, username, display_name, avatar";
 const BOOK_FIELDS = "id, title, author, cover, pages, genre, year, saga_name, saga_number";
@@ -367,6 +368,7 @@ export async function getClubsHub() {
 }
 
 export async function searchClubBooks(search = "") {
+  if (import.meta.env.VITE_RUST_READER === "true") return searchRustClubBooks(search);
   const clean = cleanSearch(search);
   let query = supabase
     .from("books")

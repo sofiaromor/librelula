@@ -1,4 +1,8 @@
 import { supabase } from "./supabase.js";
+import {
+    followRustProfile, getRustFollowingProfiles, getRustProfileConnections,
+    getRustSocialProfile, searchRustProfile, unfollowRustProfile,
+} from "./rustSocialApi.js";
 
 const PROFILE_SELECT = "id, username, display_name, friend_code, avatar, bio";
 
@@ -24,6 +28,7 @@ return user;
 }
 
 export async function getMySocialProfile() {
+    if (import.meta.env.VITE_RUST_SOCIAL === "true") return getRustSocialProfile();
 const user = await getCurrentUser();
 
 const { data, error } = await supabase
@@ -40,6 +45,7 @@ return data;
 }
 
 export async function searchProfileByFriendCode(friendCode) {
+    if (import.meta.env.VITE_RUST_SOCIAL === "true") return searchRustProfile(cleanFriendCode(friendCode));
 const user = await getCurrentUser();
 const code = cleanFriendCode(friendCode);
 
@@ -76,6 +82,7 @@ return {
 }
 
 export async function followProfile(profileId) {
+    if (import.meta.env.VITE_RUST_SOCIAL === "true") return followRustProfile(profileId);
 const user = await getCurrentUser();
 
 if (!profileId || profileId === user.id) {
@@ -102,6 +109,7 @@ return true;
 }
 
 export async function unfollowProfile(profileId) {
+    if (import.meta.env.VITE_RUST_SOCIAL === "true") return unfollowRustProfile(profileId);
 const user = await getCurrentUser();
 
 const { error } = await supabase
@@ -118,6 +126,7 @@ return true;
 }
 
 export async function getFollowingProfiles() {
+    if (import.meta.env.VITE_RUST_SOCIAL === "true") return getRustFollowingProfiles();
 const user = await getCurrentUser();
 
 const { data: follows, error: followsError } = await supabase
@@ -162,6 +171,7 @@ return follows
 }
 
 export async function getProfileConnections(profileId, direction = "followers") {
+    if (import.meta.env.VITE_RUST_SOCIAL === "true") return getRustProfileConnections(profileId, direction);
     if (!profileId) return [];
 
     const cleanDirection = direction === "following" ? "following" : "followers";

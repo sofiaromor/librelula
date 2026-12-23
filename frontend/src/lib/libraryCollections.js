@@ -1,4 +1,10 @@
 import { supabase } from "./supabase.js";
+import {
+  deleteRustLibraryCollection,
+  fetchRustProfileCollections,
+  saveRustLibraryCollection,
+  setRustCollectionFollow,
+} from "./rustCollectionsApi.js";
 
 export const COLLECTION_ACCENT_OPTIONS = Object.freeze([
   "#b8896a",
@@ -154,6 +160,7 @@ async function loadViewerFollows(collectionIds, viewerId) {
 }
 
 export async function getProfileCollections(profileId) {
+  if (import.meta.env.VITE_RUST_COLLECTIONS === "true") return fetchRustProfileCollections(profileId);
   const viewer = await getViewer();
   const ownerId = text(profileId) || viewer?.id || "";
 
@@ -212,6 +219,7 @@ async function replaceCollectionBooks(collectionId, bookIds) {
 }
 
 export async function saveLibraryCollection(draft) {
+  if (import.meta.env.VITE_RUST_COLLECTIONS === "true") return saveRustLibraryCollection(draft, CollectionUnavailableError);
   const viewer = await getViewer();
   if (!viewer) throw new Error("Inicia sesión para guardar una colección.");
 
@@ -276,6 +284,7 @@ export async function saveLibraryCollection(draft) {
 }
 
 export async function deleteLibraryCollection(collectionId) {
+  if (import.meta.env.VITE_RUST_COLLECTIONS === "true") return deleteRustLibraryCollection(collectionId, CollectionUnavailableError);
   const id = text(collectionId);
   if (!id) return;
 
@@ -298,6 +307,7 @@ export async function deleteLibraryCollection(collectionId) {
 }
 
 export async function setCollectionFollow(collectionId, shouldFollow) {
+  if (import.meta.env.VITE_RUST_COLLECTIONS === "true") return setRustCollectionFollow(collectionId, shouldFollow, CollectionUnavailableError);
   const viewer = await getViewer();
 
   if (!viewer) throw new Error("Inicia sesión para seguir colecciones.");

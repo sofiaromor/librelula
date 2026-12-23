@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm --prefix frontend ci",
-  "buildCommand": "VITE_RUST_LIBRARY=true VITE_RUST_REVIEWS=true VITE_RUST_CLUBS=true VITE_RUST_CATALOG_BOOKS=true VITE_RUST_CATALOG_FILTERS=true npm --prefix frontend run build",
+  "buildCommand": "npm --prefix frontend run build:vercel",
   "outputDirectory": "catalogo",
   "regions": [
     "dub1"
@@ -27,6 +27,10 @@
     },
     {
       "source": "/api/me",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/home",
       "destination": "/api/catalog"
     },
     {
@@ -79,6 +83,38 @@
     },
     {
       "source": "/api/me/club-bookmarks/:bookmark_id",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/social/:path*",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/profile/:path*",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/profiles/:path*",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/collections/:path*",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/notebook/:path*",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/me/reader/:path*",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/editor/:path*",
+      "destination": "/api/catalog"
+    },
+    {
+      "source": "/api/explore/:path*",
       "destination": "/api/catalog"
     },
     {

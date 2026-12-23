@@ -9,6 +9,11 @@ import {
   safeReaderPathSegment,
   validateReaderFile,
 } from "./readerUtils.js";
+import {
+  createRustReaderAnnotation, deleteRustReaderAnnotation, deleteRustReaderDocument, getRustReaderAssets,
+  getRustReaderDocumentRows, getRustReaderState, saveRustReaderDocument, saveRustReaderProgress,
+  shareRustReaderAnnotation,
+} from "./rustReaderApi.js";
 
 const READER_SIGNED_URL_SECONDS = 60 * 60 * 4;
 
@@ -70,6 +75,20 @@ async function getReaderContext() {
   };
 }
 
+// Con Rust el perfil lo comprueba el servidor; aquí solo hace falta la carpeta.
+async function getUploadContext() {
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    throw apiError("Inicia sesión para usar el lector.", 401);
+  }
+
+  return { authId: user.id };
+}
+
 function normalizeDocument(row, signedUrl = "") {
   return {
     id: row.id,
@@ -105,6 +124,8 @@ function normalizeAnnotation(row) {
 
 export async function getReaderBookAssets(bookId) {
   const cleanId = cleanBookId(bookId);
+  if (import.meta.env.VITE_RUST_READER === "true") return getRustReaderAssets(cleanId);
+
   const { data, error } = await supabase
     .from("books")
     .select("id, pdf_file, epub_file")
@@ -117,6 +138,8 @@ export async function getReaderBookAssets(bookId) {
 
 export async function getReaderDocuments(bookId) {
   const cleanId = cleanBookId(bookId);
+  if (import.meta.env.VITE_RUST_READER === "true") return signDocuments(await getRustReaderDocumentRows(cleanId));
+
   const { error: userError } = await supabase.auth.getUser();
   if (userError) throw apiError(userError.message || "No se pudo comprobar la sesión.");
 
@@ -128,8 +151,12 @@ export async function getReaderDocuments(bookId) {
 
   if (error) throw schemaError(error);
 
+  return signDocuments(data);
+}
+
+async function signDocuments(rows) {
   const documents = await Promise.all(
-    (data || []).map(async (row) => {
+    (rows || []).map(async (row) => {
       const path = cleanText(row.storage_path);
       if (!path) return normalizeDocument(row);
 
@@ -149,16 +176,19 @@ export async function uploadReaderDocument({ bookId, file }) {
   const validation = validateReaderFile(file);
   if (!validation.valid) throw apiError(validation.error, 400);
 
-  const context = await getReaderContext();
+  const rust = import.meta.env.VITE_RUST_READER === "true";
+  const context = rust ? await getUploadContext() : await getReaderContext();
   const format = validation.format;
   const mimeType = readerMimeType(format);
 
-  const { data: previous, error: previousError } = await supabase
-    .from("reader_documents")
-    .select("id, storage_path")
-    .eq("book_id", cleanId)
-    .eq("format", format)
-    .maybeSingle();
+  const { data: previous, error: previousError } = rust
+    ? { data: (await getRustReaderDocumentRows(cleanId)).find((row) => row.format === format) }
+    : await supabase
+      .from("reader_documents")
+      .select("id, storage_path")
+      .eq("book_id", cleanId)
+      .eq("format", format)
+      .maybeSingle();
 
   if (previousError) throw schemaError(previousError);
 
@@ -183,27 +213,36 @@ export async function uploadReaderDocument({ bookId, file }) {
     throw apiError(uploadError.message || "No se pudo subir el documento.");
   }
 
-  const { data: saved, error: saveError } = await supabase
-    .from("reader_documents")
-    .upsert(
-      {
-        owner_id: context.authId,
-        book_id: cleanId,
-        format,
-        original_name: cleanText(file.name) || `lectura.${extension}`,
-        storage_path: storagePath,
-        mime_type: mimeType,
-        size_bytes: Number(file.size || 0),
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "owner_id,book_id,format" },
-    )
-    .select("id, book_id, format, original_name, storage_path, mime_type, size_bytes, created_at, updated_at")
-    .single();
+  const { data: saved, error: saveError } = rust
+    ? await saveRustReaderDocument({
+      book_id: cleanId,
+      format,
+      original_name: cleanText(file.name) || `lectura.${extension}`,
+      storage_path: storagePath,
+      size_bytes: Number(file.size || 0),
+    }).then((data) => ({ data }), (error) => ({ error }))
+    : await supabase
+      .from("reader_documents")
+      .upsert(
+        {
+          owner_id: context.authId,
+          book_id: cleanId,
+          format,
+          original_name: cleanText(file.name) || `lectura.${extension}`,
+          storage_path: storagePath,
+          mime_type: mimeType,
+          size_bytes: Number(file.size || 0),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "owner_id,book_id,format" },
+      )
+      .select("id, book_id, format, original_name, storage_path, mime_type, size_bytes, created_at, updated_at")
+      .single();
 
   if (saveError) {
     await supabase.storage.from(READER_DOCUMENT_BUCKET).remove([storagePath]);
-    throw schemaError(saveError);
+    // El error de Rust ya llega con su mensaje.
+    throw rust ? saveError : schemaError(saveError);
   }
 
   const previousPath = cleanText(previous?.storage_path);
@@ -231,6 +270,8 @@ export async function deleteReaderDocument(document) {
 
   if (storageError) throw apiError(storageError.message || "No se pudo borrar el archivo.");
 
+  if (import.meta.env.VITE_RUST_READER === "true") return deleteRustReaderDocument(document.id);
+
   const { error } = await supabase
     .from("reader_documents")
     .delete()
@@ -241,6 +282,11 @@ export async function deleteReaderDocument(document) {
 
 export async function getReaderBookState(bookId) {
   const cleanId = cleanBookId(bookId);
+  if (import.meta.env.VITE_RUST_READER === "true") {
+    const { progress, annotations } = await getRustReaderState(cleanId);
+    return readerState(progress, annotations);
+  }
+
   const [progressResult, annotationsResult] = await Promise.all([
     supabase
       .from("reader_book_progress")
@@ -257,15 +303,19 @@ export async function getReaderBookState(bookId) {
   if (progressResult.error) throw schemaError(progressResult.error);
   if (annotationsResult.error) throw schemaError(annotationsResult.error);
 
+  return readerState(progressResult.data, annotationsResult.data);
+}
+
+function readerState(progress, annotations) {
   return {
-    progress: progressResult.data
+    progress: progress
       ? {
-          ...progressResult.data,
-          progress: clampReaderProgress(progressResult.data.progress),
-          locator: normalizeReaderLocator(progressResult.data.locator),
+          ...progress,
+          progress: clampReaderProgress(progress.progress),
+          locator: normalizeReaderLocator(progress.locator),
         }
       : null,
-    annotations: (annotationsResult.data || []).map(normalizeAnnotation),
+    annotations: (annotations || []).map(normalizeAnnotation),
   };
 }
 
@@ -278,27 +328,29 @@ export async function saveReaderBookProgress({
   currentChapter = "",
 }) {
   const cleanId = cleanBookId(bookId);
-  const context = await getReaderContext();
+  const rust = import.meta.env.VITE_RUST_READER === "true";
+  const context = rust ? null : await getReaderContext();
   const cleanProgress = clampReaderProgress(progress);
   const safeLocator = normalizeReaderLocator(locator);
+  const row = {
+    book_id: cleanId,
+    document_id: documentId || null,
+    progress: cleanProgress,
+    locator: safeLocator,
+    current_page: currentPage ? Math.max(1, Math.round(Number(currentPage))) : null,
+    current_chapter: cleanText(currentChapter).slice(0, 240) || null,
+  };
 
-  const { data: saved, error } = await supabase
-    .from("reader_book_progress")
-    .upsert(
-      {
-        owner_id: context.authId,
-        book_id: cleanId,
-        document_id: documentId || null,
-        progress: cleanProgress,
-        locator: safeLocator,
-        current_page: currentPage ? Math.max(1, Math.round(Number(currentPage))) : null,
-        current_chapter: cleanText(currentChapter).slice(0, 240) || null,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "owner_id,book_id" },
-    )
-    .select("owner_id, book_id, document_id, progress, locator, current_page, current_chapter, created_at, updated_at")
-    .single();
+  const { data: saved, error } = rust
+    ? { data: await saveRustReaderProgress(row) }
+    : await supabase
+      .from("reader_book_progress")
+      .upsert(
+        { owner_id: context.authId, ...row, updated_at: new Date().toISOString() },
+        { onConflict: "owner_id,book_id" },
+      )
+      .select("owner_id, book_id, document_id, progress, locator, current_page, current_chapter, created_at, updated_at")
+      .single();
 
   if (error) throw schemaError(error);
 
@@ -335,7 +387,8 @@ export async function createReaderAnnotation({
   share = false,
 }) {
   const cleanId = cleanBookId(bookId);
-  const context = await getReaderContext();
+  const rust = import.meta.env.VITE_RUST_READER === "true";
+  const context = rust ? null : await getReaderContext();
   const cleanQuote = cleanText(quote).slice(0, 4000);
   const cleanNote = cleanText(note).slice(0, 1200);
 
@@ -343,22 +396,25 @@ export async function createReaderAnnotation({
     throw apiError("Añade una frase o una nota antes de guardar.", 400);
   }
 
-  const { data: saved, error } = await supabase
-    .from("reader_annotations")
-    .insert({
-      owner_id: context.authId,
-      book_id: cleanId,
-      document_id: documentId || null,
-      kind: ["highlight", "note", "postit", "bookmark"].includes(kind) ? kind : "postit",
-      quote: cleanQuote,
-      note: cleanNote,
-      locator: normalizeReaderLocator(locator),
-      page: page ? Math.max(1, Math.round(Number(page))) : null,
-      color: ["yellow", "pink", "blue", "green", "lilac"].includes(color) ? color : "yellow",
-      spoiler: Boolean(spoiler),
-    })
-    .select("id, book_id, document_id, kind, quote, note, locator, page, color, spoiler, shared_post_id, created_at, updated_at")
-    .single();
+  const row = {
+    book_id: cleanId,
+    document_id: documentId || null,
+    kind: ["highlight", "note", "postit", "bookmark"].includes(kind) ? kind : "postit",
+    quote: cleanQuote,
+    note: cleanNote,
+    locator: normalizeReaderLocator(locator),
+    page: page ? Math.max(1, Math.round(Number(page))) : null,
+    color: ["yellow", "pink", "blue", "green", "lilac"].includes(color) ? color : "yellow",
+    spoiler: Boolean(spoiler),
+  };
+
+  const { data: saved, error } = rust
+    ? { data: await createRustReaderAnnotation(row) }
+    : await supabase
+      .from("reader_annotations")
+      .insert({ owner_id: context.authId, ...row })
+      .select("id, book_id, document_id, kind, quote, note, locator, page, color, spoiler, shared_post_id, created_at, updated_at")
+      .single();
 
   if (error) throw schemaError(error);
 
@@ -378,12 +434,15 @@ export async function createReaderAnnotation({
         bookId: cleanId,
       });
 
-      const { data: shared, error: shareSaveError } = await supabase
-        .from("reader_annotations")
-        .update({ shared_post_id: post?.id || null })
-        .eq("id", annotation.id)
-        .select("id, book_id, document_id, kind, quote, note, locator, page, color, spoiler, shared_post_id, created_at, updated_at")
-        .single();
+      const { data: shared, error: shareSaveError } = rust
+        ? await shareRustReaderAnnotation(annotation.id, post?.id || null)
+          .then((data) => ({ data }), (error) => ({ error }))
+        : await supabase
+          .from("reader_annotations")
+          .update({ shared_post_id: post?.id || null })
+          .eq("id", annotation.id)
+          .select("id, book_id, document_id, kind, quote, note, locator, page, color, spoiler, shared_post_id, created_at, updated_at")
+          .single();
 
       if (shareSaveError) {
         shareError = "La anotación se guardó, pero no se pudo enlazar la publicación.";
@@ -401,6 +460,7 @@ export async function createReaderAnnotation({
 export async function deleteReaderAnnotation(annotationId) {
   const id = cleanText(annotationId);
   if (!id) return;
+  if (import.meta.env.VITE_RUST_READER === "true") return deleteRustReaderAnnotation(id);
 
   const { error } = await supabase
     .from("reader_annotations")

@@ -1,5 +1,7 @@
 import { supabase } from "./supabase.js";
 import { normalizeBookVisual, pickVisualEdition } from "./book3dGeometry.js";
+import { attachRustEditionVisuals, attachRustLibraryVisuals } from "./rustExploreApi.js";
+import { rustEditorEnabled, saveRustEditionVisual } from "./rustEditorApi.js";
 
 export function isVisualSchemaMissing(error) {
   return ["42P01", "PGRST205"].includes(error?.code)
@@ -7,6 +9,7 @@ export function isVisualSchemaMissing(error) {
 }
 
 export async function attachEditionVisuals(editions) {
+  if (import.meta.env.VITE_RUST_EXPLORE === "true") return attachRustEditionVisuals(editions);
   if (!editions?.length) return { editions: editions || [], warning: "" };
   const ids = editions.map((e) => e.id);
   const visuals = [];
@@ -26,6 +29,7 @@ export async function attachEditionVisuals(editions) {
 }
 
 export async function attachLibraryVisuals(items) {
+  if (import.meta.env.VITE_RUST_EXPLORE === "true") return attachRustLibraryVisuals(items);
   const bookIds = [...new Set(items.map((i) => i.book_id).filter(Boolean))];
   if (!bookIds.length) return { items, warning: "" };
   const editions = [];
@@ -55,6 +59,7 @@ export async function saveEditionVisual(editionId, input) {
   const visual = normalizeBookVisual(input);
   if (!editionId || !visual.product_image_url) throw new Error("Elige una foto de producto HTTPS válida.");
   if (input.front_quad && !visual.front_quad || input.fore_edge_quad && !visual.fore_edge_quad) throw new Error("Revisa las cuatro esquinas: la selección no puede cruzarse ni quedar vacía.");
+  if (rustEditorEnabled()) return normalizeBookVisual(await saveRustEditionVisual(editionId, visual));
   const { data, error } = await supabase.from("book_edition_visuals")
     .upsert({ edition_id: editionId, ...visual, updated_at: new Date().toISOString() }, { onConflict: "edition_id" })
     .select("edition_id, product_image_url, image_gallery, front_quad, fore_edge_quad").single();

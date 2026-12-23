@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
 import { canonicalSagaIdentity } from "./sagaIdentity.js";
+import { fetchRustAuthorProfile } from "./rustExploreApi.js";
 
 const AUTHOR_BOOK_FIELDS = `
   id,
@@ -263,6 +264,7 @@ async function loadUpcomingEditions(books) {
 }
 
 export async function getAuthorProfile(authorName) {
+  if (import.meta.env.VITE_RUST_EXPLORE === "true") return fetchRustAuthorProfile(authorName);
   const cleanAuthor = String(authorName || "").trim();
   if (!cleanAuthor) throw new Error("No se ha indicado ningún autor.");
 

@@ -89,8 +89,8 @@ Detalles y reproducción en `rust/README.md`. La migración funcional completa a
 Autorizado por la propietaria el 22 de diciembre de 2026.
 - La compilación de Vercel desde Git incluye la función Rust: `vercel.json`, `Cargo.toml`, `Cargo.lock` y `api/catalog.rs`, en la raíz. `API/` (en mayúsculas) es el PHP antiguo, otra carpeta en Linux.
 - La función corre en Dublín (`dub1`), junto a la base de datos. Las rutas viven solo en `vercel.json`; `prepare_vercel.py` las lee de ahí. Una ruta nueva en Rust necesita su línea en ese archivo.
-- Los cinco interruptores `VITE_RUST_*` se encienden en `buildCommand`.
-- Vuelta atrás inmediata: `vercel rollback` a un despliegue anterior. Vuelta atrás desde Git: quitar los interruptores de `buildCommand`; el frontend vuelve a consultar Supabase directamente.
+- Los interruptores `VITE_RUST_*` se encienden en `frontend/build.vercel.js`, que usa `npm run build:vercel` (Vercel limita `buildCommand` a 256 caracteres).
+- Vuelta atrás inmediata: `vercel rollback` a un despliegue anterior. Vuelta atrás desde Git: quitar los interruptores de `frontend/build.vercel.js`; el frontend vuelve a consultar Supabase directamente.
 
 ## Autenticación y biblioteca personal (paso 4, iniciado)
 
@@ -121,6 +121,14 @@ Autorizado por la propietaria el 22 de diciembre de 2026.
   - El adaptador envía el token de la sesión actual al mismo origen. Las escrituras sin sesión no llegan a Rust, y los errores muestran el mensaje de Rust, nunca datos vacíos.
   - Con `VITE_RUST_LIBRARY`, puntuar un libro que no está en la biblioteca da error; la web original no avisaba.
 - No probado contra Supabase real. Pendiente: activar los interruptores en una Preview y recorrerla con una cuenta de prueba.
+
+## Inicio (portada personal)
+
+- `GET /api/me/home` reúne la semana lectora, lo que leen las personas seguidas, la actividad y los clubes. Sustituye unas quince consultas del navegador por una.
+- Todo va con el token de la sesión y las mismas consultas y límites que `homeDashboardFastApi.js`; RLS decide qué actividad se ve.
+- Como en la web, una sección que falla queda vacía y el resto se muestra. Sin sesión, sin perfil o si falla la autenticación, devuelve un error.
+- El navegador manda el principio y el fin de su semana, porque dependen de su zona horaria, y reparte las páginas por día.
+- Se activa con `VITE_RUST_HOME=true`. Siguen en Supabase las lecturas actuales, el buscador rápido, publicar, comentar, dar «me gusta» y cambiar la meta semanal.
 
 ## Clubes de lectura (paso 5, iniciado)
 
@@ -171,3 +179,26 @@ Sexto servicio: crear clubes y cambiar su lectura (`rust/src/club_readings.rs`).
 - Usa el mismo interruptor `VITE_RUST_CLUBS`.
 
 En clubes solo siguen yendo directos a Supabase la subida de imágenes a Storage y el buscador de libros al crear un club o elegir lectura.
+
+## Resto de la web (paso 6)
+
+Siete grupos de rutas con el mismo patrón: el token de la sesión, RLS como autoridad, la identidad siempre desde el perfil y mensajes propios en vez de los errores de Supabase. El código original sigue detrás de cada interruptor.
+
+| Módulo | Rutas | Interruptor | Qué cubre |
+| --- | --- | --- | --- |
+| `social.rs` | `/api/me/social/*` | `VITE_RUST_SOCIAL` | Amigos, código Librélula, conexiones y notificaciones |
+| `profile.rs` | `/api/me/profile/*`, `/api/profiles/{id}/overview` | `VITE_RUST_PROFILE` | Perfil lector y sus ajustes |
+| `collections.rs` | `/api/collections/*` | `VITE_RUST_COLLECTIONS` | Colecciones públicas y de la biblioteca |
+| `notebook.rs` | `/api/notebook/*` | `VITE_RUST_NOTEBOOK` | Post-its, mis reseñas, mis propuestas y moderación |
+| `explore.rs` | `/api/explore/*` | `VITE_RUST_EXPLORE` | Sagas, descubrimiento, esperados, autores y texturas 3D |
+| `editor.rs` | `/api/editor/*` | `VITE_RUST_EDITOR` | Alta, edición, importación y borrado de libros |
+| `reader.rs` | `/api/me/reader/*` | `VITE_RUST_READER` | Actividad de Inicio, lector de ebooks y lomos personales |
+
+Diferencias con la web original:
+- Aprobar o rechazar una propuesta que ya no está pendiente da 404 en vez de moderarla otra vez.
+- Los favoritos se comprueban antes de sustituir los anteriores. La sustitución no es una transacción: si fallan a la vez el guardado y la restauración, se pueden perder filas, como ya ocurría. Arreglarlo del todo exige una función SQL.
+- Las colecciones privadas de otra persona no se piden, además de ocultarlas RLS.
+- El ranking de recomendaciones se calcula en Rust; el navegador envía su fecha porque depende de la zona horaria.
+- Los identificadores mal formados se rechazan antes de consultar Supabase.
+
+Se quedan en el navegador: inicio de sesión, subidas y firmas de archivos en Storage y avisos en tiempo real.

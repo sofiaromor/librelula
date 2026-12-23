@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { approveRustBookProposal, getRustPendingBookProposals, rejectRustBookProposal } from "./rustNotebookApi.js";
 
 const MODERATION_SELECT = "*";
 
@@ -16,6 +17,8 @@ async function requireCurrentUser() {
 }
 
 export async function getPendingBookProposals() {
+  if (import.meta.env.VITE_RUST_NOTEBOOK === "true") return getRustPendingBookProposals();
+
   await requireCurrentUser();
 
   const { data, error } = await supabase
@@ -32,6 +35,8 @@ export async function getPendingBookProposals() {
 }
 
 export async function approveBookProposal(bookId) {
+  if (import.meta.env.VITE_RUST_NOTEBOOK === "true") return approveRustBookProposal(bookId);
+
   const user = await requireCurrentUser();
 
   const { data, error } = await supabase
@@ -55,6 +60,8 @@ export async function approveBookProposal(bookId) {
 }
 
 export async function rejectBookProposal(bookId, note = "") {
+  if (import.meta.env.VITE_RUST_NOTEBOOK === "true") return rejectRustBookProposal(bookId, note);
+
   await requireCurrentUser();
 
   const { data, error } = await supabase

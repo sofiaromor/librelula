@@ -16,13 +16,14 @@ async function currentAccessToken() {
   return data?.session?.access_token || null;
 }
 
-function failure(message, status = 500) {
+export function failure(message, status = 500) {
   const error = new Error(message);
   error.status = status;
   return error;
 }
 
-async function call(path, {
+// Lo comparten los demás adaptadores de Rust.
+export async function call(path, {
   method = "GET", body, requireSession = true, fallback,
   getToken = currentAccessToken, fetchImpl = globalThis.fetch,
 } = {}) {
@@ -326,6 +327,18 @@ export async function finishRustClubReading(clubId, { nextBookId, chapterCount }
   const body = { next_book_id: nextBookId || null, chapter_count: chapterCount };
   const data = await clubAction(`/api/me/clubs/${rustId(clubId, fallback)}/finish-reading`, options, "POST", body, fallback);
   return rustId(data.reading_id, fallback);
+}
+
+// Inicio: la semana la marca el navegador porque depende de su zona horaria.
+export async function fetchRustHome(weekStart, weekEnd, options = {}) {
+  const fallback = "No se pudo cargar tu inicio lector.";
+  const query = new URLSearchParams({ week_start: weekStart, week_end: weekEnd });
+  const data = await call(`/api/me/home?${query}`, { ...options, fallback });
+  if (data?.ok !== true || !data.context || !Array.isArray(data.weekly?.logs)
+    || !Array.isArray(data.friendsReading) || !Array.isArray(data.feed) || !Array.isArray(data.clubs?.items)) {
+    throw failure(fallback, 502);
+  }
+  return data;
 }
 
 export async function deleteRustBookReview(bookId, target = "all", options = {}) {

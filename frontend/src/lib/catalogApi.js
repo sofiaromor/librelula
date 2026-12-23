@@ -3,6 +3,13 @@ import { invalidateHomeReadingSnapshot } from "./profileApi.js";
 import { getSagaSearchCandidates } from "./sagaIdentity.js";
 import { fetchRustCatalogBooks, fetchRustCatalogFilterOptions } from "./rustCatalogApi.js";
 import { removeRustBook, saveRustBookProgress, saveRustBookStatus } from "./rustSessionApi.js";
+import {
+  fetchRustDiscovery,
+  fetchRustReleaseAlerts,
+  fetchRustSagaBooks,
+  fetchRustUserBooks,
+  setRustReleaseAlert,
+} from "./rustExploreApi.js";
 
 const VALID_READING_STATUSES = [
   "planned",
@@ -125,6 +132,7 @@ export async function getCatalogFilterOptions() {
 }
 
 export async function getCatalogSagaBooks({ sagaKey = "", sagaName = "" } = {}) {
+  if (import.meta.env.VITE_RUST_EXPLORE === "true") return fetchRustSagaBooks({ sagaKey, sagaName });
   const cleanKey = String(sagaKey || "").trim();
   const cleanName = String(sagaName || "").trim();
   if (!cleanKey && !cleanName) return [];
@@ -374,6 +382,7 @@ async function getCatalogRecommendations() {
 }
 
 export async function getCatalogDiscovery() {
+  if (import.meta.env.VITE_RUST_EXPLORE === "true") return fetchRustDiscovery();
   const weekAgo = new Date(Date.now() - (7 * 24 * 60 * 60 * 1000)).toISOString();
 
   const [{ data: latestRows, error: latestError }, { data: reviewRows, error: reviewsError }, recommendations] = await Promise.all([
@@ -495,6 +504,7 @@ export async function getCatalogDiscovery() {
 }
 
 export async function getCatalogReleaseAlerts() {
+  if (import.meta.env.VITE_RUST_EXPLORE === "true") return fetchRustReleaseAlerts();
   const legacyUserId = await getCurrentLegacyUserId();
   if (!legacyUserId) {
     return { authenticated: false, edition_ids: [] };
@@ -521,6 +531,7 @@ export async function getCatalogReleaseAlerts() {
 }
 
 export async function setCatalogReleaseAlert({ editionId, active }) {
+  if (import.meta.env.VITE_RUST_EXPLORE === "true") return setRustReleaseAlert({ editionId, active });
   const legacyUserId = await getCurrentLegacyUserId();
   if (!legacyUserId) {
     throw apiError("Inicia sesión para guardar este lanzamiento en Esperados.", 401);
@@ -572,6 +583,7 @@ function mapUserBookRow(row) {
 }
 
 export async function getCatalogUserBooks({ bookId = "" } = {}) {
+  if (import.meta.env.VITE_RUST_EXPLORE === "true") return fetchRustUserBooks({ bookId }, mapUserBookRow);
   const legacyUserId = await getCurrentLegacyUserId();
 
   if (!legacyUserId) {
