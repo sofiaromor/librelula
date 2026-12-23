@@ -1061,37 +1061,6 @@
 }
 
 /* Clubes V2 · marcapáginas visibles en el perfil */
-.profile-club-achievements {
-  display: grid;
-  gap: 9px;
-}
-
-.profile-club-achievements > article {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid rgba(128, 86, 55, .18);
-  border-radius: 12px;
-  background: rgba(255, 250, 241, .78);
-  padding: 10px;
-}
-
-.profile-club-achievements > article > span {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 48px;
-  border-radius: 7px 7px 14px 14px;
-  color: #fff8ed;
-  background: linear-gradient(150deg, #81452d, #c5784a);
-  font-size: 1.3rem;
-}
-
-.profile-club-achievements strong,
-.profile-club-achievements small {
-  display: block;
-}
-
 .profile-public-reviews {
   padding: 8px;
 }

@@ -18,13 +18,14 @@ export function leavesForAdvance(previous, progress) {
 }
 
 // Devuelve una promesa que se resuelve cuando la animación termina o se salta.
+// `saved` indica un avance real, que puede traer marcapáginas nuevos.
 // Si no hay nadie escuchando se resuelve al momento: nunca bloquea el guardado.
-export function celebrateReadingProgress({ book, previous = 0, progress = 0 }, target = globalThis.window) {
+export function celebrateReadingProgress({ book, previous = 0, progress = 0, saved = false }, target = globalThis.window) {
   if (!target?.dispatchEvent) return Promise.resolve();
   return new Promise((resolve) => {
     const event = new CustomEvent(READING_CELEBRATION_EVENT, {
       cancelable: true,
-      detail: { book: book || {}, previous: cleanPercent(previous), progress: cleanPercent(progress), done: resolve },
+      detail: { book: book || {}, previous: cleanPercent(previous), progress: cleanPercent(progress), saved, done: resolve },
     });
     if (target.dispatchEvent(event)) resolve();
   });

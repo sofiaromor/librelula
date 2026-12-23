@@ -7,6 +7,7 @@ import ts from "typescript";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ProfileLink from "../src/ProfileLink.js";
+import * as bookmarks from "../src/lib/bookmarks.js";
 
 // Compile the actual JSX in memory: no build files, API requests or effects.
 const require = createRequire(import.meta.url);
@@ -35,7 +36,9 @@ vm.runInNewContext(compiled, {
     if (id.endsWith("ProfileLink.js")) return ProfileLink;
     if (id === "./ClubsIcon.jsx") return () => null;
     if (id === "./api.js") return { publicUrl: (path) => `/${path}` };
-    if (id.endsWith(".css") || id === "./lib/clubsApi.js" || id === "./lib/readingCelebration.js") return {};
+    if (id.endsWith(".css") || id === "./lib/clubsApi.js" || id === "./lib/readingCelebration.js" || id === "./lib/bookmarksStore.js") return {};
+    if (id === "./BookmarkArt.jsx" || id === "./useBookmarks.js") return () => null;
+    if (id === "./lib/bookmarks.js") return bookmarks;
     return require(id);
   },
   console, Date, Set, Map,

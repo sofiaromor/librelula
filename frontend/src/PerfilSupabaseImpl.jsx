@@ -15,6 +15,7 @@ import {
 } from "./lib/profileApi.js";
 import { getProfileConnections } from "./lib/friendsApi.js";
 import AuthorLink from "./AuthorLink.jsx";
+import BookmarkCollection from "./BookmarkCollection.jsx";
 import ProfileLink from "./ProfileLink.js";
 import "./Biblioteca.css";
 import "./PerfilSupabase.css";
@@ -581,24 +582,8 @@ function SummaryView({ data, onSelectBook, onTabChange, onCollectionChange, onSe
         </article>
 
         <article className="profile-panel profile-clubs-panel">
-          <SectionHeading title="Marcapáginas de clubes" />
-          {data.clubAchievements?.length ? (
-            <div className="profile-club-achievements">
-              {data.clubAchievements.slice(0, 4).map((achievement) => (
-                <article key={achievement.id}>
-                  <span aria-hidden="true">❧</span>
-                  <div>
-                    <strong>{achievement.label}</strong>
-                    <small>{achievement.club?.name || "Club de lectura"}</small>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="profile-coming-soon">
-              <p>{data.isOwner ? "Los que consigas en tus clubes aparecerán aquí." : "Todavía no tiene ninguno."}</p>
-            </div>
-          )}
+          <SectionHeading title={data.isOwner ? "Mis marcapáginas" : "Marcapáginas"} />
+          <BookmarkCollection data={data} />
         </article>
 
         <article className="profile-panel profile-circle-panel">

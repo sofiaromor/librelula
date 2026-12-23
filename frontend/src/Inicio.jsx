@@ -695,7 +695,7 @@ function LoggedInHome({ onExplore, onProfile, onReviews, onReviewBook, onClubs, 
 
       // Solo al avanzar: corregir el progreso hacia atrás no se celebra.
       const celebration = cleanProgress > previousProgress
-        ? celebrateReadingProgress({ book, previous: previousProgress, progress: cleanProgress })
+        ? celebrateReadingProgress({ book, previous: previousProgress, progress: cleanProgress, saved: true })
         : Promise.resolve();
 
       if (cleanProgress >= 100 && previousProgress < 100) {

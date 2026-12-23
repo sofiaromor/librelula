@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import BookmarkArt from "./BookmarkArt.jsx";
 import BookFaceTexture from "./BookFaceTexture.jsx";
 import { bookImageUrl, resolveBookVisual } from "./lib/book3dGeometry.js";
 import useBook3DColor from "./useBook3DColor.js";
 import { READING_CELEBRATION_EVENT, leavesForAdvance } from "./lib/readingCelebration.js";
+import { BOOKMARKS_EVENT, checkBookmarks, chooseBookmark, loadBookmarks } from "./lib/bookmarksStore.js";
+import "./BookmarkCollection.css";
 import "./ReadingProgressCelebration.css";
 
 const DURATION_MS = 4900;
 const STILL_DURATION_MS = 1900;
+const NOTICE_MS = 9000;
 
 // Trayectorias fijas: abanico hacia arriba, con tamaños y tonos alternos.
 const STARS = Array.from({ length: 16 }, (_, index) => {
@@ -22,7 +26,7 @@ const STARS = Array.from({ length: 16 }, (_, index) => {
   };
 });
 
-function Celebration({ book, previous, progress, onDone }) {
+function Celebration({ book, previous, progress, bookmark, onDone }) {
   const [still] = useState(() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
   const visual = resolveBookVisual(book, null);
   const { cloth, ink } = useBook3DColor(book, null, visual);
@@ -55,7 +59,7 @@ function Celebration({ book, previous, progress, onDone }) {
           <span className="rc-edge rc-edge-bottom" />
           <span className="rc-edge rc-edge-right" />
           <span className="rc-paper rc-block" />
-          <span className="rc-ribbon"><i /></span>
+          <span className="rc-ribbon"><BookmarkArt bookmark={bookmark} /></span>
           {Array.from({ length: leaves }, (_, index) => (
             <span
               className="rc-leaf"
@@ -88,8 +92,32 @@ function Celebration({ book, previous, progress, onDone }) {
   );
 }
 
+function BookmarkNotice({ items, onClose }) {
+  const [first, ...rest] = items;
+
+  useEffect(() => {
+    const timer = setTimeout(onClose, NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [items, onClose]);
+
+  return (
+    <aside className="bookmark-toast" role="status">
+      <BookmarkArt bookmark={first} />
+      <div>
+        <small>{rest.length ? `${items.length} marcapáginas nuevos` : "Marcapáginas nuevo"}</small>
+        <strong>{first.name}</strong>
+        <small>{rest.length ? "Los tienes todos en tu perfil" : first.how}</small>
+      </div>
+      <button type="button" onClick={() => { chooseBookmark(first); onClose(); }}>Usar</button>
+      <button type="button" className="bookmark-toast-close" aria-label="Cerrar aviso" onClick={onClose}>×</button>
+    </aside>
+  );
+}
+
 export default function ReadingProgressCelebration() {
   const [current, setCurrent] = useState(null);
+  const [earned, setEarned] = useState([]);
+  const clearEarned = useCallback(() => setEarned([]), []);
   const doneRef = useRef(null);
 
   const finish = useCallback(() => {
@@ -105,19 +133,29 @@ export default function ReadingProgressCelebration() {
       doneRef.current?.(); // Si llega otro avance, el anterior termina ya.
       doneRef.current = event.detail.done;
       count += 1;
-      setCurrent({ ...event.detail, key: count });
+      const key = count;
+      loadBookmarks().then(({ chosen }) => {
+        // Si entretanto llega otro avance, solo se anima el último.
+        if (key === count) setCurrent({ ...event.detail, bookmark: chosen, key });
+      });
+      if (event.detail.saved) checkBookmarks();
     }
+    const onEarned = (event) => setEarned((items) => [...event.detail, ...items]);
     window.addEventListener(READING_CELEBRATION_EVENT, onAdvance);
+    window.addEventListener(BOOKMARKS_EVENT, onEarned);
     return () => {
+      count += 1;
+      window.removeEventListener(BOOKMARKS_EVENT, onEarned);
       window.removeEventListener(READING_CELEBRATION_EVENT, onAdvance);
       doneRef.current?.();
       doneRef.current = null;
     };
   }, []);
 
-  if (!current) return null;
+  // El aviso espera a que termine la animación.
+  if (!current) return earned.length ? createPortal(<BookmarkNotice items={earned} onClose={clearEarned} />, document.body) : null;
   return createPortal(
-    <Celebration key={current.key} book={current.book} previous={current.previous} progress={current.progress} onDone={finish} />,
+    <Celebration key={current.key} book={current.book} previous={current.previous} progress={current.progress} bookmark={current.bookmark} onDone={finish} />,
     document.body,
   );
 }
